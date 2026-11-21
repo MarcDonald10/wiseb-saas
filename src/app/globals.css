@@ -108,3 +108,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff; }
+}

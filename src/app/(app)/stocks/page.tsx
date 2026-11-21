@@ -1,27 +1,29 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, Plus } from "lucide-react";
-import { etatStock } from "@/lib/calculs";
-import { TODAY, date, fcfa, fcfaCourt, nombre } from "@/lib/format";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, ArrowRight, CalendarX2, PackageX, Plus, Smartphone, TrendingDown } from "lucide-react";
+import { alertesStock, etatLot, etatStock } from "@/lib/calculs";
+import { TODAY, date, diffDays, fcfaCourt, nombre } from "@/lib/format";
 import { numeroSuivant } from "@/lib/mock";
 import { useApp } from "@/lib/store";
 import type { Article, Mouvement, Transfert } from "@/lib/types";
 import { useChampAgence, useColonneAgence } from "@/components/agence";
 import { Filtre, Tableau, type Colonne } from "@/components/tableau";
-import { Badge, Bouton, Definition, EnTete, FormulaireModale, Modale, Onglets } from "@/components/ui";
+import { Badge, Bouton, Carte, EnTete, FormulaireModale, Indicateur, Onglets, TitreCarte, cn } from "@/components/ui";
 
-type Onglet = "articles" | "transferts" | "mouvements";
+type Onglet = "articles" | "alertes" | "transferts" | "mouvements";
 type Ligne = Article & { physique: number; reserve: number; seuil: number; etat: string; valeur: number };
 
 export default function Stocks() {
   const app = useApp();
   const { data, maj, toast, dansPerimetre } = app;
+  const router = useRouter();
   const [onglet, setOnglet] = useState<Onglet>("articles");
   const [form, setForm] = useState(false);
   const [etat, setEtat] = useState("");
   const [type, setType] = useState("");
-  const [detail, setDetail] = useState<Ligne | null>(null);
   const champVers = useChampAgence("Agence de destination");
 
   const entrepots = useMemo(() => data.entrepots.filter((e) => dansPerimetre(e.agenceId)), [data.entrepots, dansPerimetre]);
@@ -38,6 +40,7 @@ export default function Stocks() {
       return { ...a, physique, reserve, seuil, etat: e === "Disponible" && alerte ? "Sous le seuil" : e, valeur: physique * a.prixAchat };
     });
   }, [data.articles, data.stocks, entrepots]);
+  const alertes = alertesStock(data, dansPerimetre);
 
   const article = (id: string) => data.articles.find((a) => a.id === id);
   const nomEntrepot = (id: string) => data.entrepots.find((e) => e.id === id)?.nom ?? "—";
@@ -47,7 +50,7 @@ export default function Stocks() {
   const colArticles: Colonne<Ligne>[] = [
     {
       id: "article", titre: "Article", valeur: (l) => l.nom,
-      cellule: (l) => (<><span className="block font-medium text-slate-900">{l.nom}</span><span className="text-xs text-slate-500">{l.ref} · {l.categorie}</span></>),
+      cellule: (l) => (<><span className="block font-medium text-slate-900">{l.nom}</span><span className="text-xs text-slate-500"><span className="font-mono">{l.ref}</span> · {l.categorie} · {l.suivi === "Aucun" ? "quantité" : `suivi par ${l.suivi.toLowerCase()}`}</span></>),
     },
     { id: "physique", titre: "Physique", cellule: (l) => nombre(l.physique), valeur: (l) => l.physique, droite: true },
     { id: "reserve", titre: "Réservé", cellule: (l) => nombre(l.reserve), valeur: (l) => l.reserve, droite: true, secondaire: true },
@@ -71,50 +74,50 @@ export default function Stocks() {
     { id: "quantite", titre: "Quantité", cellule: (t) => nombre(t.quantite), valeur: (t) => t.quantite, droite: true },
     { id: "date", titre: "Date", cellule: (t) => date(t.date), valeur: (t) => t.date, secondaire: true },
     { id: "statut", titre: "Statut", cellule: (t) => <Badge>{t.statut}</Badge>, valeur: (t) => t.statut },
-    {
-      id: "actions", titre: "", droite: true,
-      cellule: (t) => {
-        // L'agence d'origine expédie, l'agence de destination réceptionne.
-        if (t.statut === "Demandé" && dansPerimetre(t.deAgenceId)) return <Bouton variante="secondaire" taille="sm" onClick={() => avancer(t, "En transit")}>Expédier</Bouton>;
-        if ((t.statut === "Expédié" || t.statut === "En transit") && dansPerimetre(t.versAgenceId)) return <Bouton variante="secondaire" taille="sm" onClick={() => avancer(t, "Reçu")}>Réceptionner</Bouton>;
-        return null;
-      },
-    },
   ];
-
-  function avancer(t: Transfert, statut: Transfert["statut"]) {
-    maj((d) => ({ ...d, transferts: d.transferts.map((x) => (x.id === t.id ? { ...x, statut } : x)) }));
-    toast(statut === "Reçu" ? `Transfert ${t.numero} réceptionné.` : `Transfert ${t.numero} expédié : stock en transit.`);
-  }
 
   const colMouvements: Colonne<Mouvement>[] = [
     { id: "date", titre: "Date", cellule: (m) => date(m.date), valeur: (m) => m.date },
     { id: "type", titre: "Type", cellule: (m) => <Badge ton={m.type === "Entrée" ? "vert" : m.type === "Sortie" ? "bleu" : m.type === "Transfert" ? "ambre" : "neutre"}>{m.type}</Badge>, valeur: (m) => m.type },
-    { id: "article", titre: "Article", cellule: (m) => article(m.articleId)?.nom, valeur: (m) => article(m.articleId)?.nom ?? "" },
+    { id: "article", titre: "Article", cellule: (m) => <Link href={`/stocks/articles/${m.articleId}`} className="hover:underline">{article(m.articleId)?.nom}</Link>, valeur: (m) => article(m.articleId)?.nom ?? "" },
     { id: "entrepot", titre: "Entrepôt", cellule: (m) => nomEntrepot(m.entrepotId), valeur: (m) => nomEntrepot(m.entrepotId), secondaire: true },
     ...useColonneAgence<Mouvement>(),
     {
       id: "quantite", titre: "Quantité", droite: true, valeur: (m) => (m.type === "Sortie" ? -m.quantite : m.quantite),
       cellule: (m) => { const q = m.type === "Sortie" ? -m.quantite : m.quantite; return q > 0 ? `+${q}` : `${q}`; },
     },
-    { id: "reference", titre: "Référence", cellule: (m) => m.reference, valeur: (m) => m.reference, secondaire: true },
+    { id: "reference", titre: "Référence", cellule: (m) => <span className="font-mono text-xs">{m.reference}{m.lot && ` · ${m.lot}`}</span>, valeur: (m) => m.reference, secondaire: true },
+    { id: "par", titre: "Par", cellule: (m) => m.par, valeur: (m) => m.par, secondaire: true },
   ];
 
-  const sousSeuil = lignes.filter((l) => l.etat !== "Disponible").length;
+  const nAlertes = alertes.ruptures.length + alertes.sousSeuil.length + alertes.expires.length + alertes.bientot.length;
 
   return (
     <>
       <EnTete
         titre="Stocks"
-        description={`${entrepots.length} entrepôt${entrepots.length > 1 ? "s" : ""} · ${fcfaCourt(lignes.reduce((s, l) => s + l.valeur, 0))} de stock · ${sousSeuil} article${sousSeuil > 1 ? "s" : ""} à réapprovisionner`}
-        action={<Bouton icone={Plus} onClick={() => setForm(true)}>Nouveau transfert</Bouton>}
+        description={`${entrepots.length} entrepôt${entrepots.length > 1 ? "s" : ""} · ${fcfaCourt(lignes.reduce((s, l) => s + l.valeur, 0))} de stock. Cliquez sur un article pour voir ses lots et son historique.`}
+        action={
+          <>
+            {app.peut("magasin") && <Link href="/magasin" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-300 bg-paper px-5 text-sm font-medium text-slate-800 hover:bg-slate-50"><Smartphone className="h-4 w-4" aria-hidden />Application magasinier</Link>}
+            <Bouton icone={Plus} onClick={() => setForm(true)}>Demander un transfert</Bouton>
+          </>
+        }
       />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Indicateur libelle="Ruptures" valeur={`${alertes.ruptures.length}`} detail="lignes sans stock disponible" icone={PackageX} alerte={alertes.ruptures.length > 0} />
+        <Indicateur libelle="Sous le seuil" valeur={`${alertes.sousSeuil.length}`} detail="à réapprovisionner" icone={TrendingDown} />
+        <Indicateur libelle="Lots expirés" valeur={`${alertes.expires.length}`} detail="à retirer de la vente" icone={CalendarX2} alerte={alertes.expires.length > 0} />
+        <Indicateur libelle="Péremption proche" valeur={`${alertes.bientot.length}`} detail="lots à moins de 60 jours" icone={AlertTriangle} />
+      </div>
 
       <Onglets
         valeur={onglet}
         onChange={setOnglet}
         onglets={[
           { id: "articles", libelle: "Articles", compte: lignes.length },
+          { id: "alertes", libelle: "Alertes", compte: nAlertes },
           { id: "transferts", libelle: "Transferts inter-agences", compte: transferts.filter((t) => t.statut !== "Reçu").length },
           { id: "mouvements", libelle: "Mouvements" },
         ]}
@@ -122,77 +125,85 @@ export default function Stocks() {
 
       {onglet === "articles" && (
         <Tableau
-          lignes={lignes.filter((l) => !etat || l.etat === etat)} colonnes={colArticles} cle={(l) => l.id} exportNom="stock" onLigne={setDetail}
-          texte={(l) => `${l.nom} ${l.ref} ${l.categorie}`} rechercher="Rechercher un article ou une référence…"
+          lignes={lignes.filter((l) => !etat || l.etat === etat)} colonnes={colArticles} cle={(l) => l.id} exportNom="stock" onLigne={(l) => router.push(`/stocks/articles/${l.id}`)}
+          texte={(l) => `${l.nom} ${l.ref} ${l.categorie} ${l.ean}`} rechercher="Article, référence ou code-barres…"
           filtres={<Filtre libelle="État" valeur={etat} onChange={setEtat} options={["Disponible", "Sous le seuil", "Rupture"]} />}
         />
       )}
+
+      {onglet === "alertes" && (
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Carte>
+            <TitreCarte titre="Ruptures et seuils" aide="Par entrepôt, les plus critiques d'abord" />
+            <ul className="mt-3 divide-y divide-slate-100 pb-2">
+              {[...alertes.ruptures, ...alertes.sousSeuil].map((s) => {
+                const a = article(s.articleId)!;
+                const rupture = s.physique - s.reserve <= 0;
+                return (
+                  <li key={s.articleId + s.entrepotId}>
+                    <Link href={`/stocks/articles/${a.id}`} className="flex items-center gap-3 px-6 py-3 hover:bg-slate-50/80">
+                      <span className={cn("h-2 w-2 shrink-0 rounded-full", rupture ? "bg-rose-500" : "bg-accent-400")} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-slate-900">{a.nom}</span>
+                        <span className="text-xs text-slate-500">{nomEntrepot(s.entrepotId)} · {s.emplacement}</span>
+                      </span>
+                      <span className="text-right text-sm tabular-nums"><strong className="text-slate-900">{s.physique - s.reserve}</strong> <span className="text-slate-500">/ seuil {s.seuil}</span></span>
+                      <Badge>{rupture ? "Rupture" : "Sous le seuil"}</Badge>
+                    </Link>
+                  </li>
+                );
+              })}
+              {alertes.ruptures.length + alertes.sousSeuil.length === 0 && <li className="px-6 py-6 text-sm text-slate-500">Aucune alerte de quantité.</li>}
+            </ul>
+          </Carte>
+          <Carte>
+            <TitreCarte titre="Péremption" aide="Lots expirés ou à moins de 60 jours" />
+            <ul className="mt-3 divide-y divide-slate-100 pb-2">
+              {[...alertes.expires, ...alertes.bientot].sort((x, y) => (x.peremption ?? "").localeCompare(y.peremption ?? "")).map((l) => {
+                const a = article(l.articleId)!;
+                const e = etatLot(l);
+                const j = diffDays(TODAY, l.peremption!);
+                return (
+                  <li key={l.id}>
+                    <Link href={`/stocks/articles/${a.id}`} className="flex items-center gap-3 px-6 py-3 hover:bg-slate-50/80">
+                      <CalendarX2 className={cn("h-4 w-4 shrink-0", e === "Expiré" ? "text-rose-600" : "text-accent-500")} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-slate-900">{a.nom}</span>
+                        <span className="text-xs text-slate-500">Lot <span className="font-mono">{l.numero}</span> · {nomEntrepot(l.entrepotId)} · {l.quantite} {a.unite}</span>
+                      </span>
+                      <span className="text-right text-sm text-slate-600">{date(l.peremption!)}</span>
+                      <Badge ton={e === "Expiré" ? "rouge" : "ambre"}>{e === "Expiré" ? `Expiré depuis ${-j} j` : `Dans ${j} j`}</Badge>
+                    </Link>
+                  </li>
+                );
+              })}
+              {alertes.expires.length + alertes.bientot.length === 0 && <li className="px-6 py-6 text-sm text-slate-500">Aucun lot à surveiller.</li>}
+            </ul>
+          </Carte>
+        </div>
+      )}
+
       {onglet === "transferts" && (
         <Tableau
           lignes={transferts} colonnes={colTransferts} cle={(t) => t.id} exportNom="transferts"
           texte={(t) => `${t.numero} ${article(t.articleId)?.nom} ${app.nomAgence(t.deAgenceId)} ${app.nomAgence(t.versAgenceId)}`} rechercher="Rechercher un transfert…"
-          vide={{ titre: "Aucun transfert", texte: "Demandez un transfert pour approvisionner une agence depuis une autre.", action: <Bouton icone={Plus} onClick={() => setForm(true)}>Nouveau transfert</Bouton> }}
+          vide={{ titre: "Aucun transfert", texte: "Demandez un transfert pour approvisionner une agence depuis une autre.", action: <Bouton icone={Plus} onClick={() => setForm(true)}>Demander un transfert</Bouton> }}
         />
       )}
       {onglet === "mouvements" && (
         <Tableau
           lignes={mouvements} colonnes={colMouvements} cle={(m) => m.id} exportNom="mouvements-stock"
-          texte={(m) => `${article(m.articleId)?.nom} ${m.reference} ${nomEntrepot(m.entrepotId)}`} rechercher="Rechercher un mouvement…"
+          texte={(m) => `${article(m.articleId)?.nom} ${m.reference} ${nomEntrepot(m.entrepotId)} ${m.lot ?? ""}`} rechercher="Rechercher un mouvement, une référence ou un lot…"
           filtres={<Filtre libelle="Type" valeur={type} onChange={setType} options={["Entrée", "Sortie", "Transfert", "Ajustement"]} />}
         />
       )}
 
-      <Modale titre={detail?.nom ?? ""} ouverte={!!detail} onFermer={() => setDetail(null)} large>
-        {detail && (
-          <>
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Definition libelle="Référence">{detail.ref}</Definition>
-              <Definition libelle="Suivi">{detail.suivi === "Aucun" ? "Quantité seule" : `Par ${detail.suivi.toLowerCase()}`}</Definition>
-              <Definition libelle="Prix d'achat">{fcfa(detail.prixAchat)}</Definition>
-              <Definition libelle="Prix de vente">{fcfa(detail.prixVente)}</Definition>
-            </dl>
-            <h3 className="mb-2 mt-6 text-sm font-semibold text-slate-900">Répartition par entrepôt</h3>
-            <div className="overflow-x-auto rounded-lg border border-slate-200">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/60 text-xs uppercase tracking-wide text-slate-500">
-                    <th scope="col" className="px-3 py-2 font-medium">Entrepôt</th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">Physique</th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">Réservé</th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">Seuil</th>
-                    <th scope="col" className="px-3 py-2 font-medium">État</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 tabular-nums">
-                  {entrepots.map((e) => {
-                    const s = data.stocks.find((x) => x.articleId === detail.id && x.entrepotId === e.id);
-                    if (!s) return null;
-                    return (
-                      <tr key={e.id}>
-                        <th scope="row" className="px-3 py-2.5 font-normal">
-                          <span className="block text-slate-900">{e.nom}</span>
-                          <span className="text-xs text-slate-500">{app.nomAgence(e.agenceId)}</span>
-                        </th>
-                        <td className="px-3 py-2.5 text-right">{nombre(s.physique)}</td>
-                        <td className="px-3 py-2.5 text-right">{nombre(s.reserve)}</td>
-                        <td className="px-3 py-2.5 text-right">{nombre(s.seuil)}</td>
-                        <td className="px-3 py-2.5"><Badge>{etatStock(s.physique, s.reserve, s.seuil)}</Badge></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </Modale>
-
       <FormulaireModale
-        titre="Nouveau transfert inter-agences" ouverte={form} onFermer={() => setForm(false)} libelleValider="Demander le transfert"
+        titre="Demander un transfert inter-agences" ouverte={form} onFermer={() => setForm(false)} libelleValider="Envoyer la demande"
         champs={[
           { nom: "articleId", libelle: "Article", type: "choix", options: data.articles.map((a) => ({ valeur: a.id, libelle: `${a.ref} · ${a.nom}` })) },
           { nom: "quantite", libelle: "Quantité", type: "nombre" },
-          { nom: "deAgenceId", libelle: "Agence d'origine", type: "choix", options: data.agences.map((a) => ({ valeur: a.id, libelle: a.nom })), aide: "L'agence d'origine devra confirmer l'expédition." },
+          { nom: "deAgenceId", libelle: "Agence d'origine", type: "choix", options: data.agences.map((a) => ({ valeur: a.id, libelle: a.nom })), aide: "Le magasin d'origine prépare et expédie depuis l'application magasinier." },
           { ...champVers, nom: "versAgenceId" },
         ]}
         onValider={(v) => {
@@ -203,7 +214,7 @@ export default function Stocks() {
           const numero = numeroSuivant("TRF", v.deAgenceId, data.transferts);
           maj((d) => ({
             ...d,
-            transferts: [{ id: `tr${d.transferts.length + 1}`, numero, deAgenceId: v.deAgenceId, versAgenceId: v.versAgenceId, articleId: v.articleId, quantite: Number(v.quantite), statut: "Demandé" as const, date: TODAY }, ...d.transferts],
+            transferts: [{ id: `tr${Date.now().toString(36)}`, numero, deAgenceId: v.deAgenceId, versAgenceId: v.versAgenceId, articleId: v.articleId, quantite: Number(v.quantite), statut: "Demandé" as const, date: TODAY }, ...d.transferts],
           }));
           setForm(false);
           setOnglet("transferts");

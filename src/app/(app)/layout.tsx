@@ -4,21 +4,25 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Building2, CheckCircle2, FolderKanban, Info, Layers, LayoutDashboard, Lock, LogOut, Menu, Package, Plug, Receipt,
-  ShoppingCart, Users, X, type LucideIcon,
+  Building2, CheckCircle2, CircleUser, FileUp, FolderKanban, Info, Layers, LayoutDashboard, Lock, LogOut, Menu, Package, Plug, Receipt,
+  RotateCcw, ScanLine, ShieldCheck, ShoppingCart, Smartphone, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import type { ModuleId } from "@/lib/types";
+import { dateLongue, majuscule, TODAY } from "@/lib/format";
 import { EtatVide, Marque, cn } from "@/components/ui";
 
 const NAV: { id: ModuleId; libelle: string; icone: LucideIcon; groupe: string }[] = [
   { id: "tableau-de-bord", libelle: "Tableau de bord", icone: LayoutDashboard, groupe: "Pilotage" },
+  { id: "moi", libelle: "Mon espace", icone: CircleUser, groupe: "Pilotage" },
   { id: "ventes", libelle: "Ventes", icone: Receipt, groupe: "Opérations" },
   { id: "achats", libelle: "Achats", icone: ShoppingCart, groupe: "Opérations" },
   { id: "stocks", libelle: "Stocks", icone: Package, groupe: "Opérations" },
   { id: "projets", libelle: "Projets", icone: FolderKanban, groupe: "Opérations" },
   { id: "rh", libelle: "Ressources humaines", icone: Users, groupe: "Équipe" },
   { id: "agences", libelle: "Agences", icone: Building2, groupe: "Administration" },
+  { id: "utilisateurs", libelle: "Utilisateurs et rôles", icone: ShieldCheck, groupe: "Administration" },
+  { id: "import", libelle: "Import de données", icone: FileUp, groupe: "Administration" },
   { id: "integrations", libelle: "Intégrations", icone: Plug, groupe: "Administration" },
 ];
 
@@ -28,12 +32,14 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
   const chemin = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const [demo, setDemo] = useState(false);
 
   useEffect(() => {
     if (pret && !user) router.replace("/login");
+    else if (pret && user?.externe) router.replace("/fournisseur");
   }, [pret, user, router]);
 
-  if (!pret || !user) {
+  if (!pret || !user || user.externe) {
     return (
       <div className="flex min-h-dvh items-center justify-center" role="status" aria-live="polite">
         <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" />
@@ -77,6 +83,16 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
         </div>
       ))}
     </nav>
+  );
+
+  const lienMagasin = app.peut("magasin") && (
+    <div className="px-3 pb-2">
+      <Link href="/magasin" className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-sm font-medium text-brand-100/85 transition-colors hover:border-accent-400/60 hover:text-white">
+        <Smartphone className="h-[18px] w-[18px] text-accent-300" aria-hidden />
+        Application magasinier
+        <ScanLine className="ml-auto h-4 w-4 opacity-60" aria-hidden />
+      </Link>
+    </div>
   );
 
   const pied = (
@@ -123,11 +139,12 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh lg:pl-[17rem]">
+    <div className="min-h-dvh lg:pl-[17rem] print:pl-0">
       {/* Barre latérale (ordinateur) */}
-      <aside className="motif fixed inset-y-0 left-0 hidden w-[17rem] flex-col lg:flex">
+      <aside className="motif fixed inset-y-0 left-0 hidden w-[17rem] flex-col lg:flex print:hidden">
         <div className="flex h-[4.5rem] items-center px-6"><Marque clair /></div>
         {navigation}
+        {lienMagasin}
         {pied}
       </aside>
 
@@ -143,13 +160,14 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             {navigation}
+            {lienMagasin}
             {pied}
           </aside>
         </div>
       )}
 
       {/* Barre supérieure : périmètre d'agences, toujours visible */}
-      <header className="sticky top-0 z-30 flex h-[4.5rem] items-center gap-3 border-b border-slate-200/80 bg-ivory/85 px-4 backdrop-blur-md sm:px-8">
+      <header className="sticky top-0 z-30 flex h-[4.5rem] print:hidden items-center gap-3 border-b border-slate-200/80 bg-ivory/85 px-4 backdrop-blur-md sm:px-8">
         <button type="button" onClick={() => setMenu(true)} aria-label="Ouvrir le menu" className="rounded-full p-2 text-slate-700 hover:bg-slate-200/70 lg:hidden">
           <Menu className="h-5 w-5" aria-hidden />
         </button>
@@ -166,12 +184,38 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
           </p>
         )}
         <div className="ml-auto hidden shrink-0 items-center gap-3 md:flex">
-          <span className="text-sm text-slate-500">Jeudi 12 novembre 2026</span>
-          <span className="rounded-full bg-accent-50 px-2.5 py-1 text-xs font-medium text-accent-700 ring-1 ring-inset ring-accent-100">Données de test</span>
+          <span className="text-sm text-slate-500">{majuscule(dateLongue(TODAY))}</span>
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={demo}
+              onClick={() => setDemo((v) => !v)}
+              className="rounded-full bg-accent-50 px-2.5 py-1 text-xs font-medium text-accent-700 ring-1 ring-inset ring-accent-100 hover:bg-accent-100"
+            >
+              Données de démonstration
+            </button>
+            {demo && (
+              <div className="absolute right-0 top-9 z-40 w-72 rounded-2xl border border-slate-200 bg-paper p-4 text-sm shadow-xl">
+                <p className="text-slate-600">Vos essais sont conservés dans ce navigateur. Vous pouvez revenir à tout moment aux données de départ.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!window.confirm("Effacer vos essais et revenir aux données de démonstration de départ ?")) return;
+                    app.reinitialiser();
+                    setDemo(false);
+                    app.toast("Données de démonstration réinitialisées.", "info");
+                  }}
+                  className="mt-3 inline-flex items-center gap-2 rounded-full border border-slate-300 px-3.5 py-1.5 font-medium text-slate-800 hover:bg-slate-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Réinitialiser la démonstration
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[84rem] px-4 py-7 sm:px-8 lg:py-9">
+      <main className="mx-auto w-full max-w-[84rem] px-4 py-7 sm:px-8 lg:py-9 print:max-w-none print:p-0">
         {autorise ? (
           children
         ) : (
@@ -187,7 +231,7 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Notifications */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] print:hidden flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
         {app.toasts.map((t) => (
           <div key={t.id} className="toast-in pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full bg-ink py-3 pl-4 pr-5 text-sm text-white shadow-xl ring-1 ring-white/10">
             {t.ton === "succes" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-300" aria-hidden /> : <Info className="h-4 w-4 shrink-0 text-accent-300" aria-hidden />}

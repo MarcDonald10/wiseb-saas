@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ERP WISED · Plan de travail · Semaine du 16 au 20 novembre 2026</title>
+<style>
+  @font-face { font-family: "Fraunces"; src: url("fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; }
+  @font-face { font-family: "Fraunces"; src: url("fraunces-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; }
+  @font-face { font-family: "Geist"; src: url("geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+
+  :root {
+    --ink: #0a2019; --forest: #10523b; --forest-2: #23805d; --forest-soft: #ecf4ef; --forest-line: #d5e8dd;
+    --saffron: #e7b547; --saffron-deep: #8f600d; --saffron-soft: #fdf6e3;
+    --ivory: #f5f2ea; --paper: #fffefb; --line: #e5e0d4;
+    --t1: #1b1916; --t2: #5a554b; --t3: #777164;
+  }
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Geist", "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.5; color: var(--t1); background: #fff; }
+  h1, h2, h3, .serif { font-family: "Fraunces", Georgia, serif; letter-spacing: -0.015em; }
+  p { margin: 0; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+
+  /* En-tête de couverture */
+  .hero {
+    border-radius: 14px; padding: 26px 30px 28px; color: #fff;
+    background-color: var(--ink);
+    background-image:
+      radial-gradient(120% 90% at 100% 0%, rgb(231 181 71 / 0.18), transparent 55%),
+      radial-gradient(90% 80% at 0% 100%, rgb(35 128 93 / 0.38), transparent 60%),
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 14px);
+  }
+  .marque { display: flex; align-items: center; gap: 9px; font-family: "Fraunces", Georgia, serif; font-size: 15pt; font-weight: 600; }
+  .marque b { color: var(--saffron); }
+  .surtitre { margin-top: 26px; font-size: 7.5pt; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #f0cd78; }
+  .hero h1 { margin: 8px 0 0; font-size: 28pt; font-weight: 500; line-height: 1.08; }
+  .hero h1 em { color: var(--saffron); }
+  .hero .intro { margin-top: 12px; max-width: 150mm; color: #d5e8dd; font-size: 10.5pt; }
+  .meta { display: flex; gap: 22px; margin-top: 18px; font-size: 8.5pt; color: #abd1bd; }
+  .meta strong { display: block; color: #fff; font-weight: 600; font-size: 9.5pt; }
+
+  /* Titres de section */
+  .section { margin-top: 20px; }
+  .kicker { font-size: 7.5pt; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--saffron-deep); display: flex; align-items: center; gap: 7px; }
+  .kicker::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--saffron); }
+  h2 { margin: 5px 0 8px; font-size: 16pt; font-weight: 600; color: var(--t1); }
+  .lead { color: var(--t2); max-width: 165mm; }
+
+  /* Frise de la semaine */
+  .semaine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 12px; }
+  .jour { border: 1px solid var(--line); border-radius: 11px; background: #fff; padding: 11px 11px 12px; break-inside: avoid; }
+  .jour .date { display: flex; justify-content: space-between; align-items: baseline; }
+  .jour .nom { font-size: 7.5pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); }
+  .jour .num { font-family: "Fraunces", Georgia, serif; font-size: 20pt; font-weight: 500; line-height: 1; color: var(--forest); }
+  .jour .theme { margin-top: 9px; font-weight: 600; font-size: 9.5pt; line-height: 1.3; }
+  .jour .module { margin-top: 5px; font-size: 7.8pt; color: var(--t3); }
+  .jour.fin { background: var(--forest-soft); border-color: var(--forest-line); }
+  .jour.fin .num { color: var(--saffron-deep); }
+
+  /* Point de départ */
+  .depart { display: grid; grid-template-columns: 1fr 88mm; gap: 14px; align-items: start; margin-top: 10px; }
+  .liste-faite { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+  .liste-faite li { display: flex; gap: 8px; font-size: 9.2pt; }
+  .liste-faite li::before { content: "✓"; flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%; background: var(--forest-soft); color: var(--forest); font-size: 8pt; font-weight: 700; display: grid; place-items: center; }
+  figure { margin: 0; }
+  figure img { width: 100%; border-radius: 9px; border: 1px solid var(--line); box-shadow: 0 6px 18px -10px rgb(27 25 22 / 0.35); display: block; }
+  figcaption { margin-top: 5px; font-size: 7.5pt; color: var(--t3); }
+
+  /* Détail par jour */
+  .bloc { display: grid; grid-template-columns: 30mm 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+  .bloc:first-of-type { border-top: 0; padding-top: 4px; }
+  .bloc .jour-g .nom { font-size: 7.5pt; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t3); }
+  .bloc .jour-g .num { font-family: "Fraunces", Georgia, serif; font-size: 30pt; font-weight: 500; line-height: 1; color: var(--forest); }
+  .bloc .jour-g .mois { font-size: 8.5pt; color: var(--t2); }
+  .bloc h3 { margin: 0; font-size: 13.5pt; font-weight: 600; }
+  .bloc .sous { margin-top: 2px; font-size: 8.5pt; color: var(--t3); }
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-top: 9px; }
+  .etiquette { font-size: 7pt; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t3); margin-bottom: 4px; }
+  ul.ecrans { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  ul.ecrans li { position: relative; padding-left: 13px; font-size: 9.2pt; }
+  ul.ecrans li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; border-radius: 2px; background: var(--forest-2); }
+  ul.ecrans li b { font-weight: 600; }
+  .encart { border-radius: 9px; padding: 9px 11px; font-size: 8.8pt; }
+  .encart + .encart { margin-top: 7px; }
+  .encart.voir { background: var(--forest-soft); }
+  .encart.besoin { background: var(--saffron-soft); }
+  .encart .etiquette { margin-bottom: 3px; }
+  .encart.voir .etiquette { color: var(--forest); }
+  .encart.besoin .etiquette { color: var(--saffron-deep); }
+
+  /* Fin de document */
+  .grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .carte { border: 1px solid var(--line); border-radius: 11px; padding: 13px 15px; background: #fff; break-inside: avoid; }
+  .carte h3 { margin: 0 0 6px; font-size: 12pt; font-weight: 600; }
+  .carte p, .carte li { font-size: 9pt; color: var(--t2); }
+  .carte ul { margin: 0; padding-left: 15px; display: grid; gap: 3px; }
+  .demo { margin-top: 16px; border-radius: 12px; padding: 16px 20px; background: var(--forest); color: #fff; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; break-inside: avoid; }
+  .demo h3 { margin: 0; font-size: 14pt; font-weight: 500; }
+  .demo p { margin-top: 4px; color: #d5e8dd; font-size: 9pt; }
+  .demo .quand { text-align: right; font-size: 8.5pt; color: #abd1bd; }
+  .demo .quand strong { display: block; font-family: "Fraunces", Georgia, serif; font-size: 15pt; font-weight: 500; color: var(--saffron); }
+  .pied { margin-top: 18px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--t3); }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<section class="page">
+  <header class="hero">
+    <div class="marque">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#e7b547"/>
+        <path d="M7 10.5 11.5 22 16 12.5 20.5 22 25 10.5" stroke="#0a2019" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13.2 18.4 16 12.5l2.8 5.9" stroke="#fffefb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Wised<b>.</b></span>
+    </div>
+    <p class="surtitre">ERP WISED · Plan de travail hebdomadaire</p>
+    <h1>Semaine du 16 au 20 novembre<br><em>Les interfaces du MVP</em></h1>
+    <p class="intro">Ce document présente, jour par jour, les écrans que nous réaliserons cette semaine, ce que vous pourrez tester, et les éléments dont nous aurons besoin de votre part pour avancer sans attente.</p>
+    <div class="meta">
+      <div>Période<strong>Lun. 16 → ven. 20 nov.</strong></div>
+      <div>Jours du projet<strong>J15 à J19</strong></div>
+      <div>Mise en service du MVP<strong>Lundi 21 décembre 2026</strong></div>
+    </div>
+  </header>
+
+  <div class="section">
+    <p class="kicker">La semaine en un coup d'œil</p>
+    <h2>Un thème par jour, une démonstration vendredi</h2>
+    <div class="semaine">
+      <div class="jour"><div class="date"><span class="nom">Lundi</span><span class="num">16</span></div><p class="theme">Portail employé et temps de travail</p><p class="module">Module 11 · RH</p></div>
+      <div class="jour"><div class="date"><span class="nom">Mardi</span><span class="num">17</span></div><p class="theme">Devis, factures et paiement en ligne</p><p class="module">Module 2 · Ventes</p></div>
+      <div class="jour"><div class="date"><span class="nom">Mercredi</span><span class="num">18</span></div><p class="theme">Commandes et portail fournisseurs</p><p class="module">Module 1 · Achats</p></div>
+      <div class="jour"><div class="date"><span class="nom">Jeudi</span><span class="num">19</span></div><p class="theme">Application magasinier et traçabilité</p><p class="module">Module 3 · Stocks</p></div>
+      <div class="jour fin"><div class="date"><span class="nom">Vendredi</span><span class="num">20</span></div><p class="theme">Projets, administration et démonstration</p><p class="module">Modules 4 et 16</p></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="kicker">Point de départ</p>
+    <h2>Ce qui est déjà en place</h2>
+    <div class="depart">
+      <div>
+        <p class="lead" style="margin-bottom:9px">La première version des interfaces est navigable. Elle couvre les six modules du MVP et la gestion de plusieurs agences.</p>
+        <ul class="liste-faite">
+          <li>Connexion avec un profil par rôle : direction générale, direction d'agence, commercial, magasinier.</li>
+          <li>Choix permanent du périmètre : le groupe entier ou une seule agence, sur tous les écrans.</li>
+          <li>Tableau de bord consolidé et classement des agences.</li>
+          <li>Listes et suivi pour les ventes, achats, stocks, projets, RH et intégrations.</li>
+          <li>Transferts de stock entre agences, avec leur suivi.</li>
+          <li>Affichage adapté au téléphone, à la tablette et à l'ordinateur.</li>
+        </ul>
+      </div>
+      <figure>
+        <img src="apercu-tableau-de-bord.png" alt="Tableau de bord consolidé de l'ERP WISED">
+        <figcaption>Tableau de bord consolidé, avec des données de démonstration.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 2 -->
+<section class="page">
+  <p class="kicker">Détail par jour</p>
+  <h2>Ce que nous réalisons, ce que vous pourrez tester</h2>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Lundi</p><p class="num">16</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Portail employé et temps de travail</h3>
+      <p class="sous">Module 11 · Core HR, organisation et temps</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Espace employé sur téléphone</b> : profil, solde de congés, badgeage d'entrée et de sortie.</li>
+            <li><b>Demande de congé</b> : calcul des jours et circuit de validation (responsable, puis RH).</li>
+            <li><b>Feuille de temps hebdomadaire</b> : heures par projet, heures supplémentaires et de nuit calculées.</li>
+            <li><b>Organigramme</b> par agence et par département.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Badger, poser un congé et le faire valider, saisir une semaine de temps.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>Vos règles d'heures supplémentaires et de nuit (seuils, majorations).</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Mardi</p><p class="num">17</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Devis, factures et paiement en ligne</h3>
+      <p class="sous">Module 2 · Clients et ventes</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Fiche client complète</b> : contacts, historique, devis, factures et encours.</li>
+            <li><b>Éditeur de devis</b> : lignes d'articles, remises, taxes, durée de validité.</li>
+            <li><b>Facture</b> au format imprimable, numérotée par agence.</li>
+            <li><b>Page de paiement client</b> : virement, carte ou Mobile Money, paiement partiel accepté.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Créer un devis complet, le transformer en facture, ouvrir la page de paiement.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>Votre logo, vos mentions légales et un modèle de facture actuel.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Mercredi</p><p class="num">18</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Commandes et portail fournisseurs</h3>
+      <p class="sous">Module 1 · Fournisseurs et achats</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Éditeur de bon de commande</b>, avec imputation possible à un projet.</li>
+            <li><b>Circuit de validation</b> des achats selon le montant et l'agence.</li>
+            <li><b>Réception</b> partielle ou totale d'une commande.</li>
+            <li><b>Portail fournisseur</b> : réponse aux demandes de prix, suivi des commandes, dépôt des factures.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Suivre un achat de la demande à la réception, et voir l'espace côté fournisseur.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>Vos seuils de validation : qui valide quel montant, dans quelle agence.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- PAGE 3 -->
+<section class="page">
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Jeudi</p><p class="num">19</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Application magasinier et traçabilité</h3>
+      <p class="sous">Module 3 · Stocks et logistique</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Application magasinier sur téléphone</b> : lecture des codes-barres et QR codes.</li>
+            <li><b>Réception, transfert et inventaire tournant</b> en quelques gestes.</li>
+            <li><b>Fiche article</b> : lots, numéros de série, dates de péremption, ordre de sortie FIFO ou FEFO.</li>
+            <li><b>Alertes</b> de rupture et de péremption.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Scanner un article avec un téléphone, réceptionner une livraison, compter un emplacement.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>Quelques étiquettes réelles de vos articles et le modèle de téléphone de vos magasiniers.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Vendredi</p><p class="num">20</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Projets, administration et démonstration</h3>
+      <p class="sous">Module 4 · Projets et rentabilité · Module 16 · Intégrations</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Kanban</b> avec déplacement des tâches par glisser-déposer.</li>
+            <li><b>Gantt interactif</b> : dépendances, jalons, dates modifiables.</li>
+            <li><b>Utilisateurs et rôles</b> : droits par module et par agence.</li>
+            <li><b>Import de vos données de base</b> (articles, clients, fournisseurs, salariés) avec rapport d'erreurs.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Replanifier un projet, créer un utilisateur limité à une agence, importer un fichier.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>La liste de vos utilisateurs pilotes, avec leur rôle et leur agence.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="demo">
+    <div>
+      <h3>Démonstration de fin de semaine</h3>
+      <p>Nous présenterons l'ensemble des écrans de la semaine et recueillerons vos remarques. Elles seront intégrées dès la semaine suivante.</p>
+    </div>
+    <p class="quand"><strong>Vendredi 20 nov.</strong>en fin de journée · horaire à convenir</p>
+  </div>
+
+  <div class="grille2">
+    <div class="carte">
+      <h3>À savoir</h3>
+      <ul>
+        <li>Les interfaces sont navigables et utilisent des données de démonstration. Le branchement à vos données réelles suit l'avancement du serveur.</li>
+        <li>Chaque soir, la version du jour est disponible pour vos essais.</li>
+        <li>Si un élément attendu de votre part arrive plus tard, nous avançons avec une hypothèse et l'ajustons à réception.</li>
+      </ul>
+    </div>
+    <div class="carte">
+      <h3>Hors de cette semaine</h3>
+      <ul>
+        <li>Lecture automatique des factures fournisseurs et rapprochement à 3 voies.</li>
+        <li>Relances clients automatiques et abonnements récurrents.</li>
+        <li>Comptabilité, trésorerie, budget, paie, fiscalité, RSE et assistant IA : phases suivantes, après la mise en service du MVP.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pied">
+    <span>ERP WISED · Plan de travail · Semaine du 16 au 20 novembre 2026</span>
+    <span>Document établi le 16 novembre 2026</span>
+  </div>
+</section>
+
+</body>
+</html>

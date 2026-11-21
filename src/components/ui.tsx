@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { cloneElement, useEffect, useId, useRef, useState } from "react";
 import { Inbox, X, type LucideIcon } from "lucide-react";
 import { useApp } from "@/lib/store";
 
@@ -393,6 +393,85 @@ export function Definition({ libelle, children }: { libelle: string; children: R
     <div>
       <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{libelle}</dt>
       <dd className="mt-1 text-sm text-slate-900">{children}</dd>
+    </div>
+  );
+}
+
+/* ---------- Avatar, lien retour, étapes ---------- */
+
+export function Avatar({ nom, taille = "md", ton = "clair" }: { nom: string; taille?: "sm" | "md" | "lg"; ton?: "clair" | "fonce" }) {
+  const lettres = nom.split(/\s+/).filter(Boolean).slice(0, 2).map((m) => m[0]).join("").toUpperCase();
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full font-semibold",
+        taille === "sm" ? "h-7 w-7 text-[11px]" : taille === "lg" ? "h-14 w-14 text-lg" : "h-9 w-9 text-xs",
+        ton === "fonce" ? "bg-brand-700 text-accent-300" : "bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100",
+      )}
+    >
+      {lettres}
+    </span>
+  );
+}
+
+export function Retour({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} className="mb-4 inline-flex items-center gap-1.5 rounded-full py-1 pr-3 text-sm font-medium text-slate-600 hover:text-slate-900">
+      <span aria-hidden className="text-base leading-none">←</span> {children}
+    </a>
+  );
+}
+
+/** Circuit de validation : une pastille par étape. */
+export function Etapes({ etapes }: { etapes: { libelle: string; detail?: string; etat: "fait" | "encours" | "refuse" | "attente" }[] }) {
+  return (
+    <ol className="flex flex-wrap items-start gap-y-3">
+      {etapes.map((e, i) => (
+        <li key={i} className="flex items-start">
+          <div className="flex w-36 flex-col items-center text-center">
+            <span
+              className={cn(
+                "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ring-4",
+                e.etat === "fait" && "bg-brand-600 text-white ring-brand-100",
+                e.etat === "encours" && "bg-accent-400 text-ink ring-accent-100",
+                e.etat === "refuse" && "bg-rose-600 text-white ring-rose-100",
+                e.etat === "attente" && "bg-slate-200 text-slate-500 ring-slate-100",
+              )}
+            >
+              {e.etat === "fait" ? "✓" : e.etat === "refuse" ? "✕" : i + 1}
+            </span>
+            <span className="mt-2 text-sm font-medium text-slate-900">{e.libelle}</span>
+            {e.detail && <span className="mt-0.5 text-xs text-slate-500">{e.detail}</span>}
+          </div>
+          {i < etapes.length - 1 && <span aria-hidden className={cn("mt-3.5 h-0.5 w-8 rounded-full", e.etat === "fait" ? "bg-brand-400" : "bg-slate-200")} />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function Interrupteur({ actif, libelle, onChange, disabled }: { actif: boolean; libelle: string; onChange: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button" role="switch" aria-checked={actif} aria-label={libelle} onClick={onChange} disabled={disabled}
+      className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50", actif ? "bg-brand-600" : "bg-slate-300")}
+    >
+      <span className={cn("absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform", actif && "translate-x-5")} />
+    </button>
+  );
+}
+
+/** Champ de saisie autonome avec libellé, pour les formulaires écrits à la main. */
+export function ChampLibre({ libelle, aide, erreur, children, className }: { libelle: string; aide?: string; erreur?: string | null; children: React.ReactElement; className?: string }) {
+  const id = useId();
+  const enfant = children as React.ReactElement<{ id?: string; "aria-invalid"?: boolean }>;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="text-sm font-medium text-slate-800">{libelle}</label>
+      <div className="mt-1.5">{cloneElement(enfant, { id, "aria-invalid": !!erreur })}</div>
+      {aide && !erreur && <p className="mt-1.5 text-xs text-slate-500">{aide}</p>}
+      {erreur && <p className="mt-1.5 text-xs font-medium text-rose-700">{erreur}</p>}
     </div>
   );
 }

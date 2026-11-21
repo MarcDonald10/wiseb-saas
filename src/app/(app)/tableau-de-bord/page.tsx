@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, ArrowUpRight, Banknote, CalendarClock, ClipboardCheck, Package, Truck, Users, Wallet } from "lucide-react";
-import { indicateurs, rentabilite } from "@/lib/calculs";
+import { AlertTriangle, ArrowRight, CalendarX2, ShieldCheck, ArrowUpRight, Banknote, CalendarClock, ClipboardCheck, Package, Truck, Users, Wallet } from "lucide-react";
+import { peutDeciderConge, peutValiderCommande } from "@/lib/actions";
+import { alertesStock, indicateurs, rentabilite } from "@/lib/calculs";
 import { fcfaCourt, moisCourt, nombre, pct } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import { Badge, Carte, Indicateur, Perimetre, Progression, TitreCarte, cn } from "@/components/ui";
@@ -40,8 +41,11 @@ export default function TableauDeBord() {
   const alertes = [
     { module: "ventes" as const, n: k.retardNb, texte: "factures en retard de paiement", detail: fcfaCourt(k.retardMontant), icone: AlertTriangle, rouge: true },
     { module: "stocks" as const, n: k.sousSeuil, texte: "lignes de stock sous le seuil", icone: Package, rouge: true },
+    { module: "achats" as const, n: app.filtrer(data.commandesFournisseurs).filter((c) => peutValiderCommande(c, app.user!, app.dansScope)).length, texte: "commandes fournisseurs à valider", icone: ShieldCheck },
+    { module: "rh" as const, n: app.filtrer(data.conges).filter((c) => peutDeciderConge(c, app.user!, app.dansScope)).length, texte: "congés à votre étape de validation", icone: CalendarClock },
+    { module: "rh" as const, n: app.droit("temps.valider") ? app.filtrer(data.feuillesTemps).filter((f) => f.statut === "Soumise").length : 0, texte: "feuilles de temps à valider", icone: ClipboardCheck },
+    { module: "stocks" as const, n: alertesStock(data, dansPerimetre).expires.length + alertesStock(data, dansPerimetre).bientot.length, texte: "lots expirés ou proches de la péremption", icone: CalendarX2, rouge: alertesStock(data, dansPerimetre).expires.length > 0 },
     { module: "achats" as const, n: app.filtrer(data.demandesAchat).filter((d) => d.statut === "À valider").length, texte: "demandes d'achat à valider", icone: ClipboardCheck },
-    { module: "rh" as const, n: app.filtrer(data.conges).filter((c) => c.statut === "En attente").length, texte: "demandes de congé en attente", icone: CalendarClock },
     { module: "stocks" as const, n: data.transferts.filter((t) => t.statut !== "Reçu" && (dansPerimetre(t.deAgenceId) || dansPerimetre(t.versAgenceId))).length, texte: "transferts inter-agences en cours", icone: Truck },
   ].filter((a) => a.n > 0 && peut(a.module));
 
