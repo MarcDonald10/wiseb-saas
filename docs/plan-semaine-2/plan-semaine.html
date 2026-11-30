@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ERP WISED · Plan de travail · Semaine du 23 au 27 novembre 2026</title>
+<style>
+  @font-face { font-family: "Fraunces"; src: url("fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; }
+  @font-face { font-family: "Fraunces"; src: url("fraunces-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; }
+  @font-face { font-family: "Geist"; src: url("geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+
+  :root {
+    --ink: #0a2019; --forest: #10523b; --forest-2: #23805d; --forest-soft: #ecf4ef; --forest-line: #d5e8dd;
+    --saffron: #e7b547; --saffron-deep: #8f600d; --saffron-soft: #fdf6e3;
+    --line: #e5e0d4; --t1: #1b1916; --t2: #5a554b; --t3: #777164;
+  }
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Geist", "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.5; color: var(--t1); background: #fff; }
+  h1, h2, h3 { font-family: "Fraunces", Georgia, serif; letter-spacing: -0.015em; }
+  p { margin: 0; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+
+  .hero {
+    border-radius: 14px; padding: 20px 28px 20px; color: #fff; background-color: var(--ink);
+    background-image:
+      radial-gradient(120% 90% at 100% 0%, rgb(231 181 71 / 0.18), transparent 55%),
+      radial-gradient(90% 80% at 0% 100%, rgb(35 128 93 / 0.38), transparent 60%),
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 14px);
+  }
+  .marque { display: flex; align-items: center; gap: 9px; font-family: "Fraunces", Georgia, serif; font-size: 15pt; font-weight: 600; }
+  .marque b { color: var(--saffron); }
+  .surtitre { margin-top: 14px; font-size: 7.5pt; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #f0cd78; }
+  .hero h1 { margin: 6px 0 0; font-size: 25pt; font-weight: 500; line-height: 1.08; }
+  .hero h1 em { color: var(--saffron); }
+  .hero .intro { margin-top: 9px; max-width: 160mm; color: #d5e8dd; font-size: 10pt; }
+  .meta { display: flex; gap: 22px; margin-top: 12px; font-size: 8.5pt; color: #abd1bd; }
+  .meta strong { display: block; color: #fff; font-weight: 600; font-size: 9.5pt; }
+
+  .section { margin-top: 12px; break-inside: avoid; }
+  .kicker { font-size: 7.5pt; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--saffron-deep); display: flex; align-items: center; gap: 7px; }
+  .kicker::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--saffron); }
+  h2 { margin: 3px 0 6px; font-size: 15pt; font-weight: 600; }
+  .lead { color: var(--t2); }
+
+  /* Avant / après */
+  .avap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .avap > div { border-radius: 11px; padding: 9px 13px; break-inside: avoid; }
+  .avant { border: 1px solid var(--line); }
+  .apres { background: var(--forest-soft); border: 1px solid var(--forest-line); }
+  .avap h3 { margin: 0 0 6px; font-size: 11.5pt; font-weight: 600; }
+  .avap ul { margin: 0; padding-left: 15px; display: grid; gap: 1px; font-size: 8.8pt; line-height: 1.4; color: var(--t2); }
+  .apres h3 { color: var(--forest); }
+
+  /* Organigramme du groupe */
+  .arbre { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 8px; break-inside: avoid; }
+  .niveau { display: flex; justify-content: center; gap: 10px; }
+  .noeud { border-radius: 9px; padding: 4px 10px; text-align: center; font-size: 8.5pt; line-height: 1.3; }
+  .noeud b { display: block; font-size: 9.5pt; }
+  .n-groupe { background: var(--forest); color: #fff; }
+  .n-groupe span { color: #f0cd78; }
+  .n-region { background: var(--saffron-soft); border: 1px solid #f0cd78; min-width: 62mm; }
+  .n-region span { color: var(--saffron-deep); }
+  .n-pays { background: #fff; border: 1px solid var(--line); min-width: 29mm; }
+  .n-pays span { color: var(--t3); }
+  .dev { display: inline-block; margin-top: 2px; border-radius: 4px; padding: 0 4px; font-family: ui-monospace, monospace; font-size: 7pt; font-weight: 700; background: var(--forest-soft); color: var(--forest); }
+  .trait { width: 1px; height: 10px; background: #c9c2b2; margin: 0 auto; }
+  .branches { display: flex; justify-content: center; gap: 18px; }
+  .branche { display: flex; flex-direction: column; align-items: center; }
+  .branche .niveau { gap: 6px; }
+  .agences { margin-top: 4px; font-size: 7.5pt; color: var(--t3); text-align: center; }
+  .legende { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: 7.5pt; color: var(--t3); }
+
+  /* Frise */
+  .semaine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 6px; }
+  .jour { border: 1px solid var(--line); border-radius: 11px; background: #fff; padding: 8px 10px 9px; break-inside: avoid; }
+  .jour .date { display: flex; justify-content: space-between; align-items: baseline; }
+  .jour .nom { font-size: 7.5pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); }
+  .jour .num { font-family: "Fraunces", Georgia, serif; font-size: 17pt; font-weight: 500; line-height: 1; color: var(--forest); }
+  .jour .theme { margin-top: 5px; font-weight: 600; font-size: 8.8pt; line-height: 1.3; }
+  .jour.fin { background: var(--forest-soft); border-color: var(--forest-line); }
+  .jour.fin .num { color: var(--saffron-deep); }
+
+  /* Détail par jour */
+  .bloc { display: grid; grid-template-columns: 30mm 1fr; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+  .bloc:first-of-type { border-top: 0; padding-top: 4px; }
+  .jour-g .nom { font-size: 7.5pt; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t3); }
+  .jour-g .num { font-family: "Fraunces", Georgia, serif; font-size: 30pt; font-weight: 500; line-height: 1; color: var(--forest); }
+  .jour-g .mois { font-size: 8.5pt; color: var(--t2); }
+  .bloc h3 { margin: 0; font-size: 13.5pt; font-weight: 600; }
+  .bloc .sous { margin-top: 2px; font-size: 8.5pt; color: var(--t3); }
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-top: 8px; }
+  .etiquette { font-size: 7pt; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t3); margin-bottom: 4px; }
+  ul.ecrans { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  ul.ecrans li { position: relative; padding-left: 13px; font-size: 9.1pt; }
+  ul.ecrans li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; border-radius: 2px; background: var(--forest-2); }
+  ul.ecrans li b { font-weight: 600; }
+  .encart { border-radius: 9px; padding: 8px 11px; font-size: 8.7pt; }
+  .encart + .encart { margin-top: 7px; }
+  .encart.voir { background: var(--forest-soft); }
+  .encart.besoin { background: var(--saffron-soft); }
+  .encart.voir .etiquette { color: var(--forest); }
+  .encart.besoin .etiquette { color: var(--saffron-deep); }
+
+  .grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .carte { border: 1px solid var(--line); border-radius: 11px; padding: 12px 15px; background: #fff; break-inside: avoid; }
+  .carte h3 { margin: 0 0 6px; font-size: 12pt; font-weight: 600; }
+  .carte li { font-size: 8.9pt; color: var(--t2); }
+  .carte ul { margin: 0; padding-left: 15px; display: grid; gap: 3px; }
+  .demo { margin-top: 14px; border-radius: 12px; padding: 15px 20px; background: var(--forest); color: #fff; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; break-inside: avoid; }
+  .demo h3 { margin: 0; font-size: 14pt; font-weight: 500; }
+  .demo p { margin-top: 4px; color: #d5e8dd; font-size: 9pt; }
+  .demo .quand { text-align: right; font-size: 8.5pt; color: #abd1bd; }
+  .demo .quand strong { display: block; font-family: "Fraunces", Georgia, serif; font-size: 15pt; font-weight: 500; color: var(--saffron); }
+  .pied { margin-top: 16px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--t3); }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<section class="page">
+  <header class="hero">
+    <div class="marque">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#e7b547"/>
+        <path d="M7 10.5 11.5 22 16 12.5 20.5 22 25 10.5" stroke="#0a2019" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13.2 18.4 16 12.5l2.8 5.9" stroke="#fffefb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Wised<b>.</b></span>
+    </div>
+    <p class="surtitre">ERP WISED · Plan de travail hebdomadaire</p>
+    <h1>Semaine du 23 au 27 novembre<br><em>Groupes présents dans plusieurs pays</em></h1>
+    <p class="intro">Suite à votre demande, cette semaine est entièrement consacrée aux groupes implantés dans plusieurs pays : un PDG, des directeurs généraux de sous-région, des filiales par pays, chacune avec ses agences et sa devise.</p>
+    <div class="meta">
+      <div>Période<strong>Lun. 23 → ven. 27 nov.</strong></div>
+      <div>Jours du projet<strong>J22 à J26</strong></div>
+      <div>Démonstration<strong>Vendredi 27 novembre</strong></div>
+    </div>
+  </header>
+
+  <div class="section">
+    <p class="kicker">Votre demande</p>
+    <h2>D&apos;une entreprise multi-agences à un groupe multi-pays</h2>
+    <div class="avap">
+      <div class="avant">
+        <h3>Aujourd&apos;hui dans l&apos;ERP</h3>
+        <ul>
+          <li>Une société, plusieurs agences dans un même pays.</li>
+          <li>Une seule devise, une seule réglementation.</li>
+          <li>Deux niveaux de direction : direction générale et directions d&apos;agence.</li>
+          <li>Vue consolidée de toutes les agences.</li>
+        </ul>
+      </div>
+      <div class="apres">
+        <h3>À la fin de la semaine</h3>
+        <ul>
+          <li>Un groupe, des sous-régions, une filiale par pays, des agences dans chaque filiale.</li>
+          <li>Une devise, une TVA et des mentions légales par pays.</li>
+          <li>Quatre niveaux de direction : PDG, DG de sous-région, DG de filiale, direction d&apos;agence.</li>
+          <li>Vue consolidée à chaque niveau, dans la devise de votre choix.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="kicker">Organisation cible</p>
+    <h2>Qui voit quoi</h2>
+    <div class="arbre">
+      <div class="niveau"><div class="noeud n-groupe"><b>Groupe</b><span>PDG · voit tout le groupe</span></div></div>
+      <div class="trait"></div>
+      <div class="branches">
+        <div class="branche">
+          <div class="niveau"><div class="noeud n-region"><b>Sous-région Afrique centrale</b><span>DG de sous-région · voit ses pays</span></div></div>
+          <div class="trait"></div>
+          <div class="niveau">
+            <div class="noeud n-pays"><b>Cameroun</b><span>DG de filiale</span><br><span class="dev">XAF</span></div>
+            <div class="noeud n-pays"><b>Gabon</b><span>DG de filiale</span><br><span class="dev">XAF</span></div>
+          </div>
+          <p class="agences">Douala, Yaoundé, Bafoussam, Garoua · Libreville, Port-Gentil</p>
+        </div>
+        <div class="branche">
+          <div class="niveau"><div class="noeud n-region"><b>Sous-région Afrique de l&apos;Ouest</b><span>DG de sous-région · voit ses pays</span></div></div>
+          <div class="trait"></div>
+          <div class="niveau">
+            <div class="noeud n-pays"><b>Côte d&apos;Ivoire</b><span>DG de filiale</span><br><span class="dev">XOF</span></div>
+            <div class="noeud n-pays"><b>Sénégal</b><span>DG de filiale</span><br><span class="dev">XOF</span></div>
+          </div>
+          <p class="agences">Abidjan, Bouaké · Dakar</p>
+        </div>
+      </div>
+      <p class="legende"><span>Exemple de démonstration : pays, sous-régions et agences seront remplacés par votre organisation réelle.</span></p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="kicker">La semaine en un coup d&apos;œil</p>
+    <div class="semaine">
+      <div class="jour"><div class="date"><span class="nom">Lundi</span><span class="num">23</span></div><p class="theme">Structure du groupe et filiales</p></div>
+      <div class="jour"><div class="date"><span class="nom">Mardi</span><span class="num">24</span></div><p class="theme">PDG, DG de sous-région et droits d&apos;accès</p></div>
+      <div class="jour"><div class="date"><span class="nom">Mercredi</span><span class="num">25</span></div><p class="theme">Devises, TVA et documents par pays</p></div>
+      <div class="jour"><div class="date"><span class="nom">Jeudi</span><span class="num">26</span></div><p class="theme">Tableaux de bord de direction</p></div>
+      <div class="jour fin"><div class="date"><span class="nom">Vendredi</span><span class="num">27</span></div><p class="theme">Flux entre filiales et démonstration</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 2 -->
+<section class="page">
+  <p class="kicker">Détail par jour</p>
+  <h2>Ce que nous réalisons, ce que vous pourrez tester</h2>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Lundi</p><p class="num">23</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Structure du groupe et filiales</h3>
+      <p class="sous">Fondation de toute la semaine</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Organisation du groupe</b> : arbre groupe → sous-régions → filiales → agences, avec effectifs et activité à chaque niveau.</li>
+            <li><b>Fiche filiale</b> : raison sociale, pays, devise, identifiants légaux, adresse du siège, dirigeant.</li>
+            <li><b>Création d&apos;une filiale ou d&apos;une sous-région</b>, rattachement des agences existantes.</li>
+            <li><b>Données de démonstration</b> étendues à quatre pays et deux sous-régions.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Parcourir le groupe, ouvrir une filiale, créer un pays et y rattacher une agence.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>La liste de vos pays, filiales et sous-régions, et le rattachement de chaque agence.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Mardi</p><p class="num">24</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>PDG, DG de sous-région et droits d&apos;accès</h3>
+      <p class="sous">Chaque dirigeant voit exactement son périmètre</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Nouveaux rôles</b> : PDG, DG de sous-région, DG de filiale, en plus des rôles existants.</li>
+            <li><b>Sélecteur de périmètre à quatre niveaux</b> : groupe, sous-région, pays, agence.</li>
+            <li><b>Attribution des périmètres</b> dans l&apos;écran Utilisateurs : une sous-région, un ou plusieurs pays, une ou plusieurs agences.</li>
+            <li><b>Circuits de validation étendus</b> : un achat important remonte de l&apos;agence au DG de filiale, puis au DG de sous-région, puis au PDG.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Se connecter en PDG, en DG de sous-région et en DG de filiale, et comparer ce que chacun voit.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>Votre organigramme de direction et les seuils d&apos;achat de chaque niveau.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Mercredi</p><p class="num">25</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Devises, TVA et documents par pays</h3>
+      <p class="sous">Chaque filiale travaille dans sa devise et selon ses règles</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Devise par filiale</b> : franc CFA d&apos;Afrique centrale (XAF), franc CFA d&apos;Afrique de l&apos;Ouest (XOF), et devises d&apos;achat comme l&apos;euro ou le dollar.</li>
+            <li><b>Table des taux de change</b> et conversion des montants pour les vues consolidées.</li>
+            <li><b>Devise d&apos;affichage au choix</b> pour la direction : XAF, XOF ou euro.</li>
+            <li><b>Devis et factures par pays</b> : TVA, mentions légales et numérotation propres à chaque filiale.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Émettre une facture depuis la filiale ivoirienne en XOF, puis voir le chiffre d&apos;affaires du groupe converti.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>La devise de consolidation souhaitée et la source des taux de change que vous utilisez.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- PAGE 3 -->
+<section class="page">
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Jeudi</p><p class="num">26</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Tableaux de bord de direction</h3>
+      <p class="sous">Du groupe jusqu&apos;à l&apos;agence, en quelques clics</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Tableau de bord du PDG</b> : indicateurs du groupe, comparaison des sous-régions et des pays.</li>
+            <li><b>Tableau de bord du DG de sous-région</b> : ses pays côte à côte, alertes de sa zone.</li>
+            <li><b>Navigation descendante</b> : du groupe vers une sous-région, un pays, puis une agence.</li>
+            <li><b>Classement des filiales</b> : chiffre d&apos;affaires, encaissements, stock, marge des projets, effectifs.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Partir du chiffre du groupe et descendre jusqu&apos;à l&apos;agence qui l&apos;explique.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>Les cinq indicateurs que votre PDG regarde en priorité.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="bloc">
+    <div class="jour-g"><p class="nom">Vendredi</p><p class="num">27</p><p class="mois">novembre</p></div>
+    <div>
+      <h3>Flux entre filiales et démonstration</h3>
+      <p class="sous">Des chiffres consolidés justes</p>
+      <div class="cols">
+        <div>
+          <p class="etiquette">Interfaces</p>
+          <ul class="ecrans">
+            <li><b>Ventes entre filiales</b> : une filiale facture une autre filiale du groupe, avec la devise et la TVA de chacune.</li>
+            <li><b>Transferts de stock entre pays</b>, distincts des transferts entre agences d&apos;un même pays.</li>
+            <li><b>Neutralisation des flux internes</b> dans les chiffres consolidés, pour ne pas compter deux fois le même chiffre d&apos;affaires.</li>
+            <li><b>Rapport consolidé exportable</b> par sous-région et par pays.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="encart voir"><p class="etiquette">Vous pourrez tester</p>Une vente du Cameroun vers le Gabon, et sa neutralisation dans la vue du groupe.</div>
+          <div class="encart besoin"><p class="etiquette">Nous avons besoin de vous</p>Les flux habituels entre vos filiales : ventes, transferts de stock, refacturations.</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="demo">
+    <div>
+      <h3>Démonstration de fin de semaine</h3>
+      <p>Nous parcourrons le groupe avec les comptes du PDG, d&apos;un DG de sous-région et d&apos;un DG de filiale, puis nous recueillerons vos remarques.</p>
+    </div>
+    <p class="quand"><strong>Vendredi 27 nov.</strong>en fin de journée · horaire à convenir</p>
+  </div>
+
+  <div class="grille2">
+    <div class="carte">
+      <h3>À savoir</h3>
+      <ul>
+        <li>Les interfaces utilisent des données de démonstration. Votre organisation réelle les remplacera dès réception des éléments demandés.</li>
+        <li>Cette évolution touche aussi le serveur et la base de données. Nous chiffrerons avec vous son effet sur le planning du MVP lors de la démonstration.</li>
+        <li>Les développements de la semaine passée ne sont pas remis en cause : ils s&apos;appliquent à chaque filiale.</li>
+      </ul>
+    </div>
+    <div class="carte">
+      <h3>Hors de cette semaine</h3>
+      <ul>
+        <li>Consolidation comptable légale et comptes de liaison entre filiales : avec le module Comptabilité.</li>
+        <li>Paie selon la législation de chaque pays : avec le module Paie.</li>
+        <li>Déclarations fiscales par pays : avec le module Fiscalité.</li>
+        <li>Les écrans prévus initialement cette semaine sont décalés en conséquence.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pied">
+    <span>ERP WISED · Plan de travail · Semaine du 23 au 27 novembre 2026</span>
+    <span>Document établi le 22 novembre 2026</span>
+  </div>
+</section>
+
+</body>
+</html>

@@ -113,7 +113,7 @@ export function Perimetre({ clair }: { clair?: boolean }) {
   return (
     <p className={cn("flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em]", clair ? "text-accent-300" : "text-accent-700")}>
       <span className={cn("h-1.5 w-1.5 rounded-full", clair ? "bg-accent-400" : "bg-accent-500")} aria-hidden />
-      {app.consolide ? `Groupe · ${app.agencesVisibles.length} agences` : `Agence ${app.nomAgence(app.agenceId)}`}
+      {app.libellePerimetre}
     </p>
   );
 }

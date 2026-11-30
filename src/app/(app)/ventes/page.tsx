@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { date, fcfaCourt, nombre } from "@/lib/format";
+import { date } from "@/lib/format";
 import { nouvelId } from "@/lib/mock";
 import { useApp } from "@/lib/store";
 import type { Client, Devis, Etape, Facture, Opportunite } from "@/lib/types";
@@ -38,8 +38,8 @@ export default function Ventes() {
     { id: "client", titre: "Client", cellule: (f) => client(f.clientId), valeur: (f) => client(f.clientId) },
     ...useColonneAgence<Facture>(),
     { id: "echeance", titre: "Échéance", cellule: (f) => date(f.echeance), valeur: (f) => f.echeance, secondaire: true },
-    { id: "montant", titre: "Montant (FCFA)", cellule: (f) => nombre(f.montant), valeur: (f) => f.montant, droite: true },
-    { id: "reste", titre: "Reste dû", cellule: (f) => (f.montant - f.paye ? nombre(f.montant - f.paye) : "—"), valeur: (f) => f.montant - f.paye, droite: true, secondaire: true },
+    { id: "montant", titre: "Montant", cellule: (f) => app.argent(f.montant, f.agenceId), valeur: (f) => f.montant, droite: true },
+    { id: "reste", titre: "Reste dû", cellule: (f) => (f.montant - f.paye ? app.argent(f.montant - f.paye, f.agenceId) : "—"), valeur: (f) => f.montant - f.paye, droite: true, secondaire: true },
     { id: "statut", titre: "Statut", cellule: (f) => <Badge>{f.statut}</Badge>, valeur: (f) => f.statut },
     {
       id: "actions", titre: "", droite: true,
@@ -55,7 +55,7 @@ export default function Ventes() {
     ...useColonneAgence<Devis>(),
     { id: "date", titre: "Date", cellule: (d) => date(d.date), valeur: (d) => d.date, secondaire: true },
     { id: "validite", titre: "Valable jusqu'au", cellule: (d) => date(d.validite), valeur: (d) => d.validite, secondaire: true },
-    { id: "montant", titre: "Montant TTC (FCFA)", cellule: (d) => nombre(d.montant), valeur: (d) => d.montant, droite: true },
+    { id: "montant", titre: "Montant TTC", cellule: (d) => app.argent(d.montant, d.agenceId), valeur: (d) => d.montant, droite: true },
     { id: "statut", titre: "Statut", cellule: (d) => <Badge>{d.statut}</Badge>, valeur: (d) => d.statut },
   ];
 
@@ -67,7 +67,7 @@ export default function Ventes() {
     { id: "telephone", titre: "Téléphone", cellule: (c) => <span className="whitespace-nowrap">{c.telephone}</span>, valeur: (c) => c.telephone, secondaire: true },
     {
       id: "encours", titre: "Encours", droite: true,
-      cellule: (c) => fcfaCourt(data.factures.filter((f) => f.clientId === c.id).reduce((s, f) => s + f.montant - f.paye, 0)),
+      cellule: (c) => app.argentCourt(data.factures.filter((f) => f.clientId === c.id).reduce((s, f) => s + f.montant - f.paye, 0), c.agenceId),
       valeur: (c) => data.factures.filter((f) => f.clientId === c.id).reduce((s, f) => s + f.montant - f.paye, 0),
     },
   ];
@@ -116,7 +116,7 @@ export default function Ventes() {
 
       {onglet === "pipeline" && (
         <Kanban<Opportunite, Etape>
-          colonnes={ETAPES.map((e) => ({ id: e, libelle: e, total: fcfaCourt(opportunites.filter((o) => o.etape === e).reduce((s, o) => s + o.montant, 0)) }))}
+          colonnes={ETAPES.map((e) => ({ id: e, libelle: e, total: app.totalCourt(opportunites.filter((o) => o.etape === e).reduce((s, o) => s + app.versVue(o.montant, o.agenceId), 0)) }))}
           elements={opportunites}
           cle={(o) => o.id}
           colonne={(o) => o.etape}
@@ -129,7 +129,7 @@ export default function Ventes() {
             <>
               <p className="pr-4 text-sm font-medium text-slate-900">{o.titre}</p>
               <p className="mt-0.5 text-sm text-slate-500">{client(o.clientId)}</p>
-              <p className="mt-2 font-display text-lg font-semibold tabular-nums text-slate-900">{fcfaCourt(o.montant)}</p>
+              <p className="mt-2 font-display text-lg font-semibold tabular-nums text-slate-900">{app.argentCourt(o.montant, o.agenceId)}</p>
               <p className="mt-0.5 text-xs text-slate-500">{o.commercial}{app.consolide && ` · ${app.nomAgence(o.agenceId)}`}</p>
             </>
           )}

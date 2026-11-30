@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Check, PackageCheck, Save, Send, Trash2, X } from "lucide-react";
 import { deciderCommande, peutValiderCommande, receptionner, soumettreCommande } from "@/lib/actions";
-import { TVA, circuitAchat, totalAchat } from "@/lib/calculs";
+import { NIVEAUX_VALIDATION, circuitAchat, seuilsDe, totalAchat, tvaDe } from "@/lib/calculs";
 import { TODAY, addDays, date, nombre } from "@/lib/format";
 import { nouvelId, numeroSuivant } from "@/lib/mock";
 import { useApp } from "@/lib/store";
@@ -54,7 +54,9 @@ function EditeurCommande({ initiale }: { initiale: CommandeFournisseur }) {
   const [soumis, setSoumis] = useState(false);
   const f = data.fournisseurs.find((x) => x.id === c.fournisseurId)!;
   const montant = totalAchat(c.lignes);
-  const seuils = data.seuilsAchat[c.agenceId] ?? { libre: 0, agence: Infinity };
+  const seuils = seuilsDe(data, c.agenceId);
+  const TVA = tvaDe(data, c.agenceId);
+  const filiale = app.filiale(c.agenceId);
   const circuit = circuitAchat(montant, seuils);
   const projets = data.projets.filter((p) => p.agenceId === c.agenceId && p.statut !== "Terminé");
 
@@ -198,12 +200,12 @@ function EditeurCommande({ initiale }: { initiale: CommandeFournisseur }) {
           </Carte>
           <Carte className="p-6">
             <h2 className="font-display text-lg font-semibold text-slate-900">Circuit de validation</h2>
-            <p className="mt-1 text-sm text-slate-500">Règles de l&apos;agence de {data.agences.find((a) => a.id === c.agenceId)?.ville} :</p>
+            <p className="mt-1 text-sm text-slate-500">Règles de la filiale {filiale?.pays}, montants HT en {filiale?.devise} :</p>
             <ul className="mt-3 space-y-2 text-sm">
               {[
-                { l: `Jusqu'à ${nombre(seuils.libre)} FCFA`, v: "envoi direct", actif: circuit.length === 0 },
-                { l: `Jusqu'à ${nombre(seuils.agence)} FCFA`, v: "direction d'agence", actif: circuit.length === 1 },
-                { l: "Au-delà", v: "agence, puis direction générale", actif: circuit.length === 2 },
+                { l: `Jusqu'à ${nombre(seuils.libre)}`, v: "envoi direct", actif: circuit.length === 0 },
+                ...[seuils.agence, seuils.filiale, seuils.region].map((b, i) => ({ l: `Jusqu'à ${nombre(b)}`, v: NIVEAUX_VALIDATION.slice(0, i + 1).join(" → "), actif: circuit.length === i + 1 })),
+                { l: "Au-delà", v: `… → ${NIVEAUX_VALIDATION[3]}`, actif: circuit.length === 4 },
               ].map((r) => (
                 <li key={r.l} className={cn("flex justify-between gap-3 rounded-xl px-3 py-2", r.actif ? "bg-accent-50 font-medium text-accent-700 ring-1 ring-inset ring-accent-100" : "text-slate-500")}>
                   <span>{r.l}</span><span className="text-right">{r.v}</span>
@@ -258,7 +260,7 @@ function DetailCommande({ c }: { c: CommandeFournisseur }) {
           {aValider && (
             <>
               <Bouton variante="danger" icone={X} onClick={() => setRefus(true)}>Refuser</Bouton>
-              <Bouton icone={Check} onClick={() => { maj((d) => deciderCommande(d, c.id, true, user!.nom)); toast(c.validations.filter((v) => v.statut === "En attente").length > 1 ? "Commande approuvée, transmise à la direction générale." : `Commande approuvée et envoyée à ${f.nom}.`); }}>
+              <Bouton icone={Check} onClick={() => { maj((d) => deciderCommande(d, c.id, true, user!.nom)); const suivants = c.validations.filter((v) => v.statut === "En attente"); toast(suivants.length > 1 ? `Commande approuvée, transmise au niveau suivant : ${suivants[1].libelle}.` : `Commande approuvée et envoyée à ${f.nom}.`); }}>
                 Approuver ({aValider.libelle.toLowerCase()})
               </Bouton>
             </>

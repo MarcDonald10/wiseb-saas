@@ -96,7 +96,7 @@ export default function Achats() {
     ...useColonneAgence<CommandeFournisseur>(),
     { id: "date", titre: "Date", cellule: (c) => date(c.date), valeur: (c) => c.date, secondaire: true },
     { id: "livraison", titre: "Livraison prévue", cellule: (c) => date(c.livraisonPrevue), valeur: (c) => c.livraisonPrevue, secondaire: true },
-    { id: "montant", titre: "Montant HT (FCFA)", cellule: (c) => nombre(c.montant), valeur: (c) => c.montant, droite: true },
+    { id: "montant", titre: "Montant HT", cellule: (c) => app.argent(c.montant, c.agenceId), valeur: (c) => c.montant, droite: true },
     { id: "statut", titre: "Statut", cellule: (c) => <Badge ton={c.statut === "Brouillon" ? "neutre" : c.statut === "En validation" ? "ambre" : c.statut === "Refusée" ? "rouge" : undefined}>{c.statut}</Badge>, valeur: (c) => c.statut },
     {
       id: "actions", titre: "", droite: true,
@@ -109,7 +109,7 @@ export default function Achats() {
     { id: "fournisseur", titre: "Fournisseur", cellule: (f) => fournisseur(f.fournisseurId)?.nom, valeur: (f) => fournisseur(f.fournisseurId)?.nom ?? "" },
     { id: "commande", titre: "Commande", cellule: (f) => data.commandesFournisseurs.find((c) => c.id === f.commandeId)?.numero, valeur: (f) => f.commandeId, secondaire: true },
     { id: "date", titre: "Reçue le", cellule: (f) => date(f.date), valeur: (f) => f.date, secondaire: true },
-    { id: "montant", titre: "Montant HT (FCFA)", cellule: (f) => nombre(f.montant), valeur: (f) => f.montant, droite: true },
+    { id: "montant", titre: "Montant HT", cellule: (f) => app.argent(f.montant, f.agenceId), valeur: (f) => f.montant, droite: true },
     { id: "statut", titre: "Contrôle", cellule: (f) => <Badge ton={f.statut === "Conforme" ? "vert" : f.statut === "Écart" ? "rouge" : "ambre"}>{f.statut}</Badge>, valeur: (f) => f.statut },
   ];
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowRight, CalendarX2, PackageX, Plus, Smartphone, TrendingDown } from "lucide-react";
 import { alertesStock, etatLot, etatStock } from "@/lib/calculs";
-import { TODAY, date, diffDays, fcfaCourt, nombre } from "@/lib/format";
+import { TODAY, date, diffDays, nombre } from "@/lib/format";
 import { numeroSuivant } from "@/lib/mock";
 import { useApp } from "@/lib/store";
 import type { Article, Mouvement, Transfert } from "@/lib/types";
@@ -18,7 +18,7 @@ type Ligne = Article & { physique: number; reserve: number; seuil: number; etat:
 
 export default function Stocks() {
   const app = useApp();
-  const { data, maj, toast, dansPerimetre } = app;
+  const { data, maj, toast, dansPerimetre, versVue } = app;
   const router = useRouter();
   const [onglet, setOnglet] = useState<Onglet>("articles");
   const [form, setForm] = useState(false);
@@ -37,9 +37,10 @@ export default function Stocks() {
       // En consolidé, un article est signalé si au moins un entrepôt est sous son seuil.
       const alerte = s.some((x) => x.physique < x.seuil);
       const e = etatStock(physique, reserve, seuil);
-      return { ...a, physique, reserve, seuil, etat: e === "Disponible" && alerte ? "Sous le seuil" : e, valeur: physique * a.prixAchat };
+      const valeur = s.reduce((t, x) => t + versVue(x.physique * a.prixAchat, data.entrepots.find((en) => en.id === x.entrepotId)!.agenceId), 0);
+      return { ...a, physique, reserve, seuil, etat: e === "Disponible" && alerte ? "Sous le seuil" : e, valeur };
     });
-  }, [data.articles, data.stocks, entrepots]);
+  }, [data.articles, data.stocks, data.entrepots, entrepots, versVue]);
   const alertes = alertesStock(data, dansPerimetre);
 
   const article = (id: string) => data.articles.find((a) => a.id === id);
@@ -56,7 +57,7 @@ export default function Stocks() {
     { id: "reserve", titre: "Réservé", cellule: (l) => nombre(l.reserve), valeur: (l) => l.reserve, droite: true, secondaire: true },
     { id: "dispo", titre: "Disponible", cellule: (l) => <strong className="font-semibold text-slate-900">{nombre(l.physique - l.reserve)}</strong>, valeur: (l) => l.physique - l.reserve, droite: true },
     { id: "seuil", titre: "Seuil", cellule: (l) => nombre(l.seuil), valeur: (l) => l.seuil, droite: true, secondaire: true },
-    { id: "valeur", titre: "Valeur", cellule: (l) => fcfaCourt(l.valeur), valeur: (l) => l.valeur, droite: true, secondaire: true },
+    { id: "valeur", titre: "Valeur", cellule: (l) => app.totalCourt(l.valeur), valeur: (l) => l.valeur, droite: true, secondaire: true },
     { id: "etat", titre: "État", cellule: (l) => <Badge>{l.etat}</Badge>, valeur: (l) => l.etat },
   ];
 
@@ -67,6 +68,7 @@ export default function Stocks() {
       cellule: (t) => (
         <span className="inline-flex flex-wrap items-center gap-1.5">
           {app.nomAgence(t.deAgenceId)} <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-label="vers" /> {app.nomAgence(t.versAgenceId)}
+          {app.filiale(t.deAgenceId)?.id !== app.filiale(t.versAgenceId)?.id && <Badge ton="ambre">Entre pays</Badge>}
         </span>
       ),
     },
@@ -96,7 +98,7 @@ export default function Stocks() {
     <>
       <EnTete
         titre="Stocks"
-        description={`${entrepots.length} entrepôt${entrepots.length > 1 ? "s" : ""} · ${fcfaCourt(lignes.reduce((s, l) => s + l.valeur, 0))} de stock. Cliquez sur un article pour voir ses lots et son historique.`}
+        description={`${entrepots.length} entrepôt${entrepots.length > 1 ? "s" : ""} · ${app.totalCourt(lignes.reduce((s, l) => s + l.valeur, 0))} de stock. Cliquez sur un article pour voir ses lots et son historique.`}
         action={
           <>
             {app.peut("magasin") && <Link href="/magasin" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-300 bg-paper px-5 text-sm font-medium text-slate-800 hover:bg-slate-50"><Smartphone className="h-4 w-4" aria-hidden />Application magasinier</Link>}

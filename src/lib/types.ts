@@ -10,30 +10,52 @@ export type ModuleId =
   | "agences"
   | "integrations"
   | "utilisateurs"
-  | "import";
+  | "import"
+  | "groupe"
+  | "production"
+  | "atelier";
 
 /* ---------- Organisation, rôles, utilisateurs ---------- */
 
 export type Societe = {
   nom: string; activite: string; rccm: string; niu: string; adresse: string; telephone: string; email: string; banque: string; rib: string;
 };
-export type Agence = { id: string; code: string; nom: string; ville: string; responsable: string; siege: boolean; adresse?: string; telephone?: string };
+/* ---------- Groupe multi-pays ---------- */
+
+export type Devise = { code: string; nom: string; symbole: string; /** valeur d'une unité en euros */ tauxEur: number };
+export type Groupe = { nom: string; deviseConsolidation: string; tauxMisAJour: string };
+export type Region = { id: string; nom: string; dirigeant: string };
+/** Filiale = société (entité juridique) d'un pays. */
+export type Filiale = {
+  id: string; nom: string; pays: string; codePays: string; regionId: string; devise: string; tva: number; mentionTva: string;
+  rccm: string; idFiscalLibelle: string; idFiscal: string; adresse: string; telephone: string; email: string; banque: string; rib: string; dirigeant: string;
+};
+export type Agence = { id: string; code: string; nom: string; ville: string; responsable: string; siege: boolean; filialeId: string; adresse?: string; telephone?: string };
 export type Entrepot = { id: string; agenceId: string; nom: string };
 
 /** Droits particuliers, en plus de l'accès aux modules. */
-export type Droit = "conge.responsable" | "conge.rh" | "temps.valider" | "achat.agence" | "achat.groupe" | "rh.taux";
+export type Droit =
+  | "conge.responsable" | "conge.rh" | "temps.valider" | "rh.taux"
+  | "achat.agence" | "achat.filiale" | "achat.region" | "achat.groupe"
+  | "production.lancer";
+
+/** Périmètre d'un utilisateur, résolu dynamiquement en liste d'agences. */
+export type NiveauPerimetre = "groupe" | "region" | "filiale" | "agence";
+export type Perimetre = { niveau: NiveauPerimetre; ids: string[] };
 
 export type Role = { id: string; nom: string; description: string; modules: ModuleId[]; droits: Droit[]; externe?: boolean };
 
 export type Utilisateur = {
-  id: string; nom: string; email: string; roleId: string;
-  /** "all" = périmètre groupe (vue consolidée autorisée), sinon liste d'agences */
-  scope: "all" | string[];
+  id: string; nom: string; email: string; roleId: string; perimetre: Perimetre;
   employeId: string | null; fournisseurId: string | null; actif: boolean;
 };
 
-/** Utilisateur connecté, avec son rôle résolu. */
-export type Profil = Utilisateur & { role: string; roleNom: string; modules: ModuleId[]; droits: Droit[]; externe: boolean };
+/** Utilisateur connecté, avec son rôle et son périmètre résolus. */
+export type Profil = Utilisateur & {
+  role: string; roleNom: string; modules: ModuleId[]; droits: Droit[]; externe: boolean;
+  /** "all" = tout le groupe, sinon la liste des agences accessibles */
+  scope: "all" | string[];
+};
 
 /* ---------- RH ---------- */
 
@@ -74,6 +96,8 @@ export type Contact = { nom: string; fonction: string; telephone: string; email:
 export type Client = {
   id: string; agenceId: string; nom: string; secteur: string; ville: string; adresse: string;
   contact: string; telephone: string; email: string; contacts: Contact[];
+  /** renseigné quand le client est une autre filiale du groupe (vente interne) */
+  interneFilialeId?: string | null;
 };
 export type Etape = "Prospect" | "Qualifié" | "Proposition" | "Négociation" | "Gagné";
 export type Opportunite = {
@@ -102,10 +126,11 @@ export type Fournisseur = {
 };
 export type DemandeAchat = {
   id: string; numero: string; agenceId: string; articleId: string; quantite: number;
-  origine: "Automatique (seuil)" | "Manuelle"; statut: "À valider" | "Validée" | "Commandée"; date: string; demandeur: string;
+  origine: "Automatique (seuil)" | "Manuelle" | "Besoin de production"; statut: "À valider" | "Validée" | "Commandée"; date: string; demandeur: string;
 };
 export type LigneAchat = { id: string; articleId: string; quantite: number; prixUnitaire: number; recu: number; projetId: string | null };
-export type NiveauValidation = 1 | 2;
+/** 1 direction d'agence · 2 DG de filiale · 3 DG de sous-région · 4 PDG */
+export type NiveauValidation = 1 | 2 | 3 | 4;
 export type Validation = {
   niveau: NiveauValidation; libelle: string; statut: "En attente" | "Approuvé" | "Refusé"; par: string | null; date: string | null; commentaire: string;
 };
@@ -128,14 +153,16 @@ export type FactureFournisseur = {
   id: string; numero: string; fournisseurId: string; commandeId: string; agenceId: string; date: string; echeance: string;
   montant: number; fichier: string; statut: "À contrôler" | "Conforme" | "Écart";
 };
-/** Seuils de validation des achats d'une agence, en FCFA HT. */
-export type SeuilsAchat = { libre: number; agence: number };
+/** Seuils de validation des achats d'une filiale, HT dans sa devise. */
+export type SeuilsAchat = { libre: number; agence: number; filiale: number; region: number };
 
 /* ---------- Stocks ---------- */
 
 export type Article = {
   id: string; ref: string; ean: string; nom: string; categorie: string; unite: string; prixAchat: number; prixVente: number;
   suivi: "Lot" | "Série" | "Aucun"; rotation: "FIFO" | "FEFO"; /** durée de conservation en jours */ conservation: number | null;
+  /** produit fabriqué dans nos ateliers (il a une fiche produit) */
+  fabrique?: boolean;
 };
 export type Stock = {
   articleId: string; entrepotId: string; physique: number; reserve: number; seuil: number; emplacement: string; dernierComptage: string;
@@ -173,3 +200,36 @@ export type Connecteur = { id: string; nom: string; description: string; actif: 
 export type Webhook = { id: string; url: string; evenement: string; actif: boolean; derniereLivraison: string; succes: number };
 export type Regle = { id: string; nom: string; quand: string; alors: string; actif: boolean; executions: number };
 export type CleApi = { id: string; nom: string; prefixe: string; perimetre: string; creeLe: string; dernierUsage: string };
+
+/* ---------- Production ---------- */
+
+export type Poste = {
+  id: string; nom: string; agenceId: string; atelier: string; type: "Manuel" | "Machine";
+  /** heures disponibles par jour ouvré */ capacite: number; coutHoraire: number; actif: boolean;
+};
+export type Composant = { articleId: string; quantite: number; /** taux de perte, 0,05 = 5 % */ perte: number };
+export type Operation = { id: string; nom: string; posteId: string; /** minutes par lancement */ reglage: number; /** minutes par unité */ unitaire: number; consignes: string };
+export type FicheProduit = { articleId: string; composants: Composant[]; operations: Operation[]; lotEconomique: number; delaiJours: number; misAJour: string };
+
+export type StatutOF = "Planifié" | "Lancé" | "En cours" | "Terminé" | "Clôturé" | "Annulé";
+export type OperationOF = {
+  operationId: string; nom: string; posteId: string; /** minutes prévues */ prevu: number;
+  statut: "À faire" | "En cours" | "Terminée"; qteBonne: number; qteRebut: number; debut: string | null; tempsReel: number; operateur: string | null;
+};
+export type ConsommationOF = { articleId: string; prevue: number; consommee: number; lots: { numero: string; quantite: number }[] };
+export type EvenementOF = {
+  date: string; type: "Création" | "Lancement" | "Démarrage" | "Déclaration" | "Fin d'opération" | "Arrêt" | "Fin" | "Clôture" | "Annulation";
+  texte: string; par: string; posteId?: string; motif?: string; duree?: number; qteBonne?: number; qteRebut?: number;
+};
+export type OrdreFabrication = {
+  id: string; numero: string; agenceId: string; entrepotId: string; articleId: string; quantite: number; debut: string; fin: string;
+  statut: StatutOF; origine: "Commande client" | "Stock sous le seuil" | "Manuel"; devisId: string | null; priorite: "Normale" | "Urgente";
+  operations: OperationOF[]; consommations: ConsommationOF[]; journal: EvenementOF[];
+  lot: string | null; qteProduite: number; creePar: string; lanceLe: string | null; termineLe: string | null; clotureLe: string | null;
+};
+export type ParametresProduction = {
+  motifsRebut: string[]; motifsArret: string[];
+  cout: { mainOeuvre: boolean; machine: boolean; /** en % des coûts directs */ fraisGeneraux: number };
+  /** moment où les composants sortent du stock */
+  consommation: "Au démarrage" | "À la fin";
+};

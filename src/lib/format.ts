@@ -104,3 +104,36 @@ export function enLettres(montant: number): string {
   if (n) parts.push(moinsDeMille(n));
   return parts.join(" ");
 }
+
+/* ---------- Montants multi-devises ---------- */
+
+const SYMBOLES: Record<string, string> = { XAF: "FCFA", XOF: "FCFA", EUR: "€", USD: "$" };
+
+/**
+ * Montant dans une devise. Le franc CFA s'écrit « FCFA » sur les documents d'un pays ;
+ * dans une vue qui mélange plusieurs devises, on affiche le code (XAF, XOF) pour lever l'ambiguïté.
+ */
+export function montant(n: number, devise = "XAF", afficherCode = false) {
+  const unite = afficherCode ? devise : (SYMBOLES[devise] ?? devise);
+  const decimales = devise === "EUR" || devise === "USD";
+  const valeur = decimales ? (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ /g, " ") : nombre(n);
+  return `${valeur} ${unite}`;
+}
+
+/** Montant abrégé : 12,4 M XAF */
+export function montantCourt(n: number, devise = "XAF", afficherCode = true) {
+  const unite = afficherCode ? devise : (SYMBOLES[devise] ?? devise);
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `${(n / 1e9).toFixed(2).replace(".", ",")} Md ${unite}`;
+  if (abs >= 1e6) return `${(n / 1e6).toFixed(1).replace(".", ",")} M ${unite}`;
+  if (abs >= 1e3) return `${Math.round(n / 1e3)} k ${unite}`;
+  return `${Math.round(n)} ${unite}`;
+}
+
+/** Date et heure courantes au format ISO local (pour l'atelier). */
+export const maintenant = () => {
+  const d = new Date();
+  const p = (x: number) => String(x).padStart(2, "0");
+  return `${TODAY}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+export const heure = (iso: string) => iso.slice(11, 16);

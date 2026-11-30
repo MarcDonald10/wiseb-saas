@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AlertTriangle, Banknote, FileText, Mail, MapPin, Phone, Plus, Receipt, Target, TrendingUp, Wallet } from "lucide-react";
-import { TODAY, addDays, date, diffDays, fcfaCourt, nombre } from "@/lib/format";
+import { TODAY, addDays, date, diffDays, nombre } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import type { Devis, Facture } from "@/lib/types";
 import { Tableau, type Colonne } from "@/components/tableau";
@@ -50,7 +50,7 @@ export default function FicheClient() {
     { id: "numero", titre: "Facture", cellule: (f) => <span className="whitespace-nowrap font-medium text-slate-900">{f.numero}</span>, valeur: (f) => f.numero },
     { id: "date", titre: "Date", cellule: (f) => date(f.date), valeur: (f) => f.date },
     { id: "echeance", titre: "Échéance", cellule: (f) => date(f.echeance), valeur: (f) => f.echeance, secondaire: true },
-    { id: "montant", titre: "Montant (FCFA)", cellule: (f) => nombre(f.montant), valeur: (f) => f.montant, droite: true },
+    { id: "montant", titre: "Montant", cellule: (f) => app.argent(f.montant, f.agenceId), valeur: (f) => f.montant, droite: true },
     { id: "reste", titre: "Reste dû", cellule: (f) => (f.montant - f.paye ? nombre(f.montant - f.paye) : "—"), valeur: (f) => f.montant - f.paye, droite: true },
     { id: "statut", titre: "Statut", cellule: (f) => <Badge>{f.statut}</Badge>, valeur: (f) => f.statut },
   ];
@@ -58,7 +58,7 @@ export default function FicheClient() {
     { id: "numero", titre: "Devis", cellule: (d) => <span className="whitespace-nowrap font-medium text-slate-900">{d.numero}</span>, valeur: (d) => d.numero },
     { id: "date", titre: "Date", cellule: (d) => date(d.date), valeur: (d) => d.date },
     { id: "validite", titre: "Valable jusqu'au", cellule: (d) => date(d.validite), valeur: (d) => d.validite, secondaire: true },
-    { id: "montant", titre: "Montant TTC (FCFA)", cellule: (d) => nombre(d.montant), valeur: (d) => d.montant, droite: true },
+    { id: "montant", titre: "Montant TTC", cellule: (d) => app.argent(d.montant, d.agenceId), valeur: (d) => d.montant, droite: true },
     { id: "statut", titre: "Statut", cellule: (d) => <Badge>{d.statut}</Badge>, valeur: (d) => d.statut },
   ];
 
@@ -84,10 +84,10 @@ export default function FicheClient() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicateur libelle="Facturé sur 12 mois" valeur={fcfaCourt(ca12).split(" ")[0]} unite={fcfaCourt(ca12).split(" ").slice(1).join(" ")} detail={`${factures.length} factures au total`} icone={TrendingUp} />
-        <Indicateur libelle="Encours" valeur={fcfaCourt(encours).split(" ")[0]} unite={fcfaCourt(encours).split(" ").slice(1).join(" ")} detail={retard.length ? `dont ${fcfaCourt(retard.reduce((s, f) => s + f.montant - f.paye, 0))} en retard` : "aucun retard"} icone={Wallet} alerte={retard.length > 0} />
+        <Indicateur libelle="Facturé sur 12 mois" valeur={app.argentCourt(ca12, c.agenceId).split(" ")[0]} unite={app.argentCourt(ca12, c.agenceId).split(" ").slice(1).join(" ")} detail={`${factures.length} factures au total`} icone={TrendingUp} />
+        <Indicateur libelle="Encours" valeur={app.argentCourt(encours, c.agenceId).split(" ")[0]} unite={app.argentCourt(encours, c.agenceId).split(" ").slice(1).join(" ")} detail={retard.length ? `dont ${app.argentCourt(retard.reduce((s, f) => s + f.montant - f.paye, 0), c.agenceId)} en retard` : "aucun retard"} icone={Wallet} alerte={retard.length > 0} />
         <Indicateur libelle="Délai moyen de paiement" valeur={delaiMoyen === null ? "—" : `${delaiMoyen}`} unite={delaiMoyen === null ? undefined : "jours"} detail="de l'émission au règlement" icone={Banknote} />
-        <Indicateur libelle="En cours" valeur={`${devisOuverts.length}`} unite="devis" detail={`${opportunites.length} opportunité${opportunites.length > 1 ? "s" : ""} · ${fcfaCourt(opportunites.reduce((s, o) => s + o.montant, 0))}`} icone={Target} />
+        <Indicateur libelle="En cours" valeur={`${devisOuverts.length}`} unite="devis" detail={`${opportunites.length} opportunité${opportunites.length > 1 ? "s" : ""} · ${app.argentCourt(opportunites.reduce((s, o) => s + o.montant, 0), c.agenceId)}`} icone={Target} />
       </div>
 
       {retard.length > 0 && (

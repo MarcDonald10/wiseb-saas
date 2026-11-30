@@ -4,20 +4,23 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Building2, CheckCircle2, CircleUser, FileUp, FolderKanban, Info, Layers, LayoutDashboard, Lock, LogOut, Menu, Package, Plug, Receipt,
-  RotateCcw, ScanLine, ShieldCheck, ShoppingCart, Smartphone, Users, X, type LucideIcon,
+  Building2, CheckCircle2, CircleUser, FileUp, FolderKanban, Info, LayoutDashboard, Lock, LogOut, Menu, Package, Plug, Receipt,
+  Factory, Globe2, MonitorSmartphone, RotateCcw, ScanLine, ShieldCheck, ShoppingCart, Smartphone, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import type { ModuleId } from "@/lib/types";
 import { dateLongue, majuscule, TODAY } from "@/lib/format";
+import { SelecteurPerimetre } from "@/components/perimetre";
 import { EtatVide, Marque, cn } from "@/components/ui";
 
 const NAV: { id: ModuleId; libelle: string; icone: LucideIcon; groupe: string }[] = [
   { id: "tableau-de-bord", libelle: "Tableau de bord", icone: LayoutDashboard, groupe: "Pilotage" },
   { id: "moi", libelle: "Mon espace", icone: CircleUser, groupe: "Pilotage" },
+  { id: "groupe", libelle: "Groupe et pays", icone: Globe2, groupe: "Pilotage" },
   { id: "ventes", libelle: "Ventes", icone: Receipt, groupe: "Opérations" },
   { id: "achats", libelle: "Achats", icone: ShoppingCart, groupe: "Opérations" },
   { id: "stocks", libelle: "Stocks", icone: Package, groupe: "Opérations" },
+  { id: "production", libelle: "Production", icone: Factory, groupe: "Opérations" },
   { id: "projets", libelle: "Projets", icone: FolderKanban, groupe: "Opérations" },
   { id: "rh", libelle: "Ressources humaines", icone: Users, groupe: "Équipe" },
   { id: "agences", libelle: "Agences", icone: Building2, groupe: "Administration" },
@@ -85,13 +88,21 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
     </nav>
   );
 
-  const lienMagasin = app.peut("magasin") && (
-    <div className="px-3 pb-2">
-      <Link href="/magasin" className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-sm font-medium text-brand-100/85 transition-colors hover:border-accent-400/60 hover:text-white">
-        <Smartphone className="h-[18px] w-[18px] text-accent-300" aria-hidden />
-        Application magasinier
-        <ScanLine className="ml-auto h-4 w-4 opacity-60" aria-hidden />
-      </Link>
+  const lienMagasin = (app.peut("magasin") || app.peut("atelier")) && (
+    <div className="space-y-1.5 px-3 pb-2">
+      {app.peut("magasin") && (
+        <Link href="/magasin" className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-sm font-medium text-brand-100/85 transition-colors hover:border-accent-400/60 hover:text-white">
+          <Smartphone className="h-[18px] w-[18px] text-accent-300" aria-hidden />
+          Application magasinier
+          <ScanLine className="ml-auto h-4 w-4 opacity-60" aria-hidden />
+        </Link>
+      )}
+      {app.peut("atelier") && (
+        <Link href="/atelier" className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-sm font-medium text-brand-100/85 transition-colors hover:border-accent-400/60 hover:text-white">
+          <MonitorSmartphone className="h-[18px] w-[18px] text-accent-300" aria-hidden />
+          Écran atelier
+        </Link>
+      )}
     </div>
   );
 
@@ -111,32 +122,6 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
-
-  // Sélecteur de périmètre : le groupe, puis une pastille par agence.
-  const pastille = (id: string, libelle: string, code?: string) => {
-    const actif = app.agenceId === id;
-    return (
-      <button
-        key={id}
-        type="button"
-        role="radio"
-        aria-checked={actif}
-        data-agence={id}
-        onClick={() => app.choisirAgence(id)}
-        className={cn(
-          "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
-          actif ? "bg-brand-700 text-white shadow-xs" : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900",
-        )}
-      >
-        {code ? (
-          <span className={cn("rounded-md px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider", actif ? "bg-white/15 text-accent-300" : "bg-slate-200 text-slate-600")}>{code}</span>
-        ) : (
-          <Layers className={cn("h-4 w-4", actif && "text-accent-300")} aria-hidden />
-        )}
-        {libelle}
-      </button>
-    );
-  };
 
   return (
     <div className="min-h-dvh lg:pl-[17rem] print:pl-0">
@@ -171,18 +156,7 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
         <button type="button" onClick={() => setMenu(true)} aria-label="Ouvrir le menu" className="rounded-full p-2 text-slate-700 hover:bg-slate-200/70 lg:hidden">
           <Menu className="h-5 w-5" aria-hidden />
         </button>
-        {app.peutConsolider ? (
-          <div role="radiogroup" aria-label="Périmètre affiché" className="sans-barre flex min-w-0 gap-0.5 overflow-x-auto rounded-full bg-slate-200/50 p-1 ring-1 ring-inset ring-slate-200">
-            {pastille("all", "Groupe")}
-            {app.agencesVisibles.map((a) => pastille(a.id, a.ville, a.code))}
-          </div>
-        ) : (
-          <p className="flex min-w-0 items-center gap-2 rounded-full bg-slate-200/50 py-1.5 pl-2 pr-4 text-sm font-medium text-slate-800 ring-1 ring-inset ring-slate-200">
-            <span className="rounded-md bg-brand-700 px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider text-accent-300">{app.agencesVisibles[0]?.code}</span>
-            <span className="truncate">{app.agencesVisibles[0]?.nom}</span>
-            <Lock className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-label="Accès limité à votre agence" />
-          </p>
-        )}
+        <SelecteurPerimetre />
         <div className="ml-auto hidden shrink-0 items-center gap-3 md:flex">
           <span className="text-sm text-slate-500">{majuscule(dateLongue(TODAY))}</span>
           <div className="relative">

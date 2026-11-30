@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { Banknote, CheckCircle2, CreditCard, Loader2, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { encaisser, referencePaiement } from "@/lib/actions";
 import { date, nombre } from "@/lib/format";
-import { societe } from "@/lib/mock";
 import { useApp } from "@/lib/store";
 import type { MoyenPaiement } from "@/lib/types";
 import { Bouton, CLASSE_CHAMP, ChampLibre, Logo, cn } from "@/components/ui";
@@ -17,6 +16,7 @@ export default function PagePaiement() {
   const { id } = useParams<{ id: string }>();
   const { pret, data, maj } = useApp();
   const f = data.factures.find((x) => x.id === id);
+  const societe = data.filiales.find((x) => x.id === data.agences.find((a) => a.id === f?.agenceId)?.filialeId) ?? data.filiales[0];
   const [mode, setMode] = useState<Mode>("momo");
   const [operateur, setOperateur] = useState<"MTN MoMo" | "Orange Money">("MTN MoMo");
   const [telephone, setTelephone] = useState("");

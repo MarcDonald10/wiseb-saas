@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { FolderKanban, Plus } from "lucide-react";
 import { rentabilite } from "@/lib/calculs";
-import { TODAY, date, fcfaCourt, pct } from "@/lib/format";
+import { TODAY, date, pct } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import { useChampAgence } from "@/components/agence";
 import { Filtre } from "@/components/tableau";
@@ -67,11 +67,11 @@ export default function Projets() {
                   <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-sm">
                     <div>
                       <dt className="text-xs text-slate-500">Vente</dt>
-                      <dd className="font-medium tabular-nums text-slate-900">{fcfaCourt(p.prixVente).replace(" FCFA", "")}</dd>
+                      <dd className="font-medium tabular-nums text-slate-900">{app.argentCourt(p.prixVente, p.agenceId)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-slate-500">Coût réel</dt>
-                      <dd className="font-medium tabular-nums text-slate-900">{fcfaCourt(r.coutReel).replace(" FCFA", "")}</dd>
+                      <dd className="font-medium tabular-nums text-slate-900">{app.argentCourt(r.coutReel, p.agenceId)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-slate-500">Marge prévue</dt>
@@ -92,8 +92,8 @@ export default function Projets() {
           { nom: "nom", libelle: "Nom du projet" },
           { nom: "clientId", libelle: "Client", type: "choix", options: app.filtrer(data.clients).map((c) => ({ valeur: c.id, libelle: c.nom })) },
           champAgence,
-          { nom: "prixVente", libelle: "Prix de vente (FCFA)", type: "nombre" },
-          { nom: "budget", libelle: "Budget de coûts (FCFA)", type: "nombre" },
+          { nom: "prixVente", libelle: "Prix de vente (devise du pays)", type: "nombre" },
+          { nom: "budget", libelle: "Budget de coûts (devise du pays)", type: "nombre" },
           { nom: "fin", libelle: "Date de fin prévue", type: "date" },
         ]}
         onValider={(v) => {

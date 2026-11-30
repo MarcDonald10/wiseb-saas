@@ -9,10 +9,10 @@ import { Avatar, Bouton, Marque, cn } from "@/components/ui";
 export default function Connexion() {
   const { pret, user, connecter, data } = useApp();
   const router = useRouter();
-  const [choix, setChoix] = useState("u1");
+  const [choix, setChoix] = useState("u0");
 
   useEffect(() => {
-    if (pret && user) router.replace(user.externe ? "/fournisseur" : user.modules.includes("tableau-de-bord") ? "/tableau-de-bord" : "/moi");
+    if (pret && user) router.replace(user.externe ? "/fournisseur" : user.modules.includes("tableau-de-bord") ? "/tableau-de-bord" : user.modules.includes("atelier") ? "/atelier" : "/moi");
   }, [pret, user, router]);
 
   const comptes = data.utilisateurs.filter((u) => u.actif);
@@ -20,10 +20,16 @@ export default function Connexion() {
   const description = (u: (typeof comptes)[number]) => {
     const r = role(u.roleId);
     if (u.fournisseurId) return `Portail fournisseur · ${data.fournisseurs.find((f) => f.id === u.fournisseurId)?.nom}`;
-    const perimetre = u.scope === "all" ? "toutes les agences" : u.scope.map((id) => data.agences.find((a) => a.id === id)?.ville).join(", ");
+    const p = u.perimetre;
+    const perimetre = p.niveau === "groupe" ? "tout le groupe"
+      : p.niveau === "region" ? p.ids.map((id) => data.regions.find((x) => x.id === id)?.nom).join(", ")
+        : p.niveau === "filiale" ? p.ids.map((id) => data.filiales.find((x) => x.id === id)?.pays).join(", ")
+          : p.ids.map((id) => data.agences.find((a) => a.id === id)?.ville).join(", ");
     return `${r?.nom} · ${perimetre}`;
   };
-  const internes = comptes.filter((u) => !role(u.roleId)?.externe);
+  const DIRECTION = ["r-pdg", "r-dgr", "r-dgf"];
+  const direction = comptes.filter((u) => DIRECTION.includes(u.roleId));
+  const internes = comptes.filter((u) => !role(u.roleId)?.externe && !DIRECTION.includes(u.roleId));
   const externes = comptes.filter((u) => role(u.roleId)?.externe);
 
   const carte = (u: (typeof comptes)[number]) => {
@@ -51,17 +57,17 @@ export default function Connexion() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <div className="motif relative hidden flex-col justify-between overflow-hidden p-14 text-white lg:flex">
+      <div className="motif relative hidden flex-col justify-between overflow-hidden p-14 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <Marque clair />
         <div className="monte">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-300">ERP multi-agences</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-300">ERP multi-pays et multi-agences</p>
           <h1 className="mt-5 font-display text-[3.4rem] font-medium leading-[1.05]">
-            Toutes vos agences.
+            Tous vos pays.
             <br />
             <span className="italic text-accent-300">Une seule</span> vérité.
           </h1>
           <p className="mt-6 max-w-md text-base leading-relaxed text-brand-100/80">
-            Ventes, achats, stocks, projets et équipes : pilotez chaque agence ou l&apos;ensemble du groupe depuis le même écran, sur les mêmes chiffres.
+            Ventes, achats, stocks, production et équipes : pilotez une agence, un pays, une sous-région ou tout le groupe, sur les mêmes chiffres.
           </p>
           <ul className="mt-10 flex flex-wrap gap-2">
             {data.agences.map((a) => (
@@ -75,7 +81,7 @@ export default function Connexion() {
         <p className="text-sm text-brand-200/70">Version de démonstration du MVP · données de démonstration</p>
       </div>
 
-      <div className="flex items-center justify-center p-6 sm:p-10">
+      <div className="flex items-start justify-center p-6 sm:p-10 lg:py-14">
         <form
           className="monte w-full max-w-md"
           onSubmit={(e) => {
@@ -90,7 +96,11 @@ export default function Connexion() {
           {pret ? (
             <>
               <fieldset className="mt-7 space-y-2">
-                <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Équipe interne</legend>
+                <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Direction du groupe</legend>
+                {direction.map(carte)}
+              </fieldset>
+              <fieldset className="mt-5 space-y-2">
+                <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Équipes</legend>
                 {internes.map(carte)}
               </fieldset>
               {externes.length > 0 && (

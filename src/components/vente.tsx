@@ -5,7 +5,6 @@ import { Banknote, CreditCard, Smartphone } from "lucide-react";
 import { encaisser } from "@/lib/actions";
 import { totalLigne, totaux } from "@/lib/calculs";
 import { date, enLettres, majuscule, nombre, taux } from "@/lib/format";
-import { societe } from "@/lib/mock";
 import { useApp } from "@/lib/store";
 import type { Client, Facture, Ligne, MoyenPaiement } from "@/lib/types";
 import { Bouton, CLASSE_CHAMP, ChampLibre, Modale, cn } from "./ui";
@@ -18,6 +17,8 @@ export function DocumentVente({ type, numero, dateDoc, echeance, echeanceLibelle
 }) {
   const { data } = useApp();
   const agence = data.agences.find((a) => a.id === agenceId);
+  const societe = data.filiales.find((f) => f.id === agence?.filialeId) ?? data.filiales[0];
+  const tauxTva = lignes.find((l) => l.tva > 0)?.tva ?? societe.tva;
   const t = totaux(lignes);
   const reste = paye !== undefined ? t.ttc - paye : undefined;
 
@@ -30,7 +31,7 @@ export function DocumentVente({ type, numero, dateDoc, echeance, echeanceLibelle
           </div>
           <div className="text-sm">
             <p className="font-display text-xl font-semibold text-slate-900">{societe.nom}</p>
-            <p className="text-slate-600">{societe.activite}</p>
+            <p className="text-slate-600">Matériel et installations solaires · {societe.pays}</p>
             <p className="mt-1 text-xs text-slate-500">Agence de {agence?.ville} · {agence?.adresse}</p>
             <p className="text-xs text-slate-500">{agence?.telephone} · {societe.email}</p>
           </div>
@@ -104,7 +105,7 @@ export function DocumentVente({ type, numero, dateDoc, echeance, echeanceLibelle
             </>
           )}
           <div className="flex justify-between py-1 text-slate-600"><dt>Total HT</dt><dd className="tabular-nums">{nombre(t.ht)}</dd></div>
-          <div className="flex justify-between py-1 text-slate-600"><dt>TVA 19,25 %</dt><dd className="tabular-nums">{nombre(t.tva)}</dd></div>
+          <div className="flex justify-between py-1 text-slate-600"><dt>TVA {taux(tauxTva)}</dt><dd className="tabular-nums">{nombre(t.tva)}</dd></div>
           <div className="mt-1 flex items-baseline justify-between border-t-2 border-slate-900 pt-2">
             <dt className="font-semibold text-slate-900">Total TTC</dt>
             <dd className="font-display text-2xl font-semibold tabular-nums text-slate-900">{nombre(t.ttc)} <span className="text-sm font-sans font-medium">FCFA</span></dd>
@@ -138,8 +139,8 @@ export function DocumentVente({ type, numero, dateDoc, echeance, echeanceLibelle
       )}
 
       <footer className="mt-8 border-t border-slate-200 pt-3 text-center text-[10px] text-slate-500">
-        {societe.nom} · RCCM {societe.rccm} · NIU {societe.niu} · {societe.adresse} · {societe.telephone}
-        <br />TVA 19,25 % : TVA 17,5 % et centimes additionnels communaux 10 %.
+        {societe.nom} · RCCM {societe.rccm} · {societe.idFiscalLibelle} {societe.idFiscal} · {societe.adresse} · {societe.telephone}
+        <br />{societe.mentionTva}
       </footer>
     </article>
   );

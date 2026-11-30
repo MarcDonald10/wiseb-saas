@@ -5,7 +5,8 @@ import { Lock, Pencil, Plus, Save } from "lucide-react";
 import { nombre } from "@/lib/format";
 import { nouvelId } from "@/lib/mock";
 import { useApp } from "@/lib/store";
-import type { Droit, ModuleId, Role, SeuilsAchat, Utilisateur } from "@/lib/types";
+import { agencesDuPerimetre } from "@/lib/store";
+import type { Droit, ModuleId, NiveauPerimetre, Role, SeuilsAchat, Utilisateur } from "@/lib/types";
 import { Tableau, type Colonne } from "@/components/tableau";
 import { Avatar, Badge, Bouton, CLASSE_CHAMP, Carte, ChampLibre, EnTete, Interrupteur, Modale, Onglets, TitreCarte, cn } from "@/components/ui";
 
@@ -23,6 +24,9 @@ const MODULES: { id: ModuleId; libelle: string }[] = [
   { id: "agences", libelle: "Agences" },
   { id: "utilisateurs", libelle: "Utilisateurs et rôles" },
   { id: "import", libelle: "Import de données" },
+  { id: "groupe", libelle: "Groupe et pays" },
+  { id: "production", libelle: "Production" },
+  { id: "atelier", libelle: "Écran atelier" },
   { id: "integrations", libelle: "Intégrations" },
 ];
 const DROITS: { id: Droit; libelle: string }[] = [
@@ -30,7 +34,10 @@ const DROITS: { id: Droit; libelle: string }[] = [
   { id: "conge.rh", libelle: "Valider les congés (RH)" },
   { id: "temps.valider", libelle: "Valider les feuilles de temps" },
   { id: "achat.agence", libelle: "Valider les achats (agence)" },
-  { id: "achat.groupe", libelle: "Valider les achats (groupe)" },
+  { id: "achat.filiale", libelle: "Valider les achats (DG de filiale)" },
+  { id: "achat.region", libelle: "Valider les achats (DG de sous-région)" },
+  { id: "achat.groupe", libelle: "Valider les achats (PDG)" },
+  { id: "production.lancer", libelle: "Lancer les ordres de fabrication" },
   { id: "rh.taux", libelle: "Voir les taux horaires et majorations" },
 ];
 
@@ -45,7 +52,14 @@ export default function Utilisateurs() {
   const role = (id: string) => data.roles.find((r) => r.id === id);
   const perimetre = (u: Utilisateur) =>
     u.fournisseurId ? data.fournisseurs.find((f) => f.id === u.fournisseurId)?.nom ?? "—"
-      : u.scope === "all" ? "Toutes les agences" : u.scope.map((id) => data.agences.find((a) => a.id === id)?.ville).join(", ");
+      : libellePerimetre(u);
+  function libellePerimetre(u: Utilisateur) {
+    const p = u.perimetre;
+    if (p.niveau === "groupe") return "Tout le groupe";
+    if (p.niveau === "region") return `Sous-région ${p.ids.map((id) => data.regions.find((r) => r.id === id)?.nom).join(", ")}`;
+    if (p.niveau === "filiale") return p.ids.map((id) => data.filiales.find((f) => f.id === id)?.pays).join(", ");
+    return p.ids.map((id) => data.agences.find((a) => a.id === id)?.ville).join(", ");
+  }
 
   const colonnes: Colonne<Utilisateur>[] = [
     {
@@ -95,7 +109,7 @@ export default function Utilisateurs() {
         titre="Utilisateurs et rôles"
         description="Qui accède à quoi, et dans quelles agences. Les droits s'appliquent dès la prochaine action de l'utilisateur."
         action={onglet === "roles" ? <Bouton icone={Plus} onClick={() => setNouveauRole(true)}>Nouveau rôle</Bouton> : onglet === "utilisateurs" ? (
-          <Bouton icone={Plus} onClick={() => setEdition({ id: "", nom: "", email: "", roleId: "r-emp", scope: [app.agenceParDefaut], employeId: null, fournisseurId: null, actif: true })}>Inviter un utilisateur</Bouton>
+          <Bouton icone={Plus} onClick={() => setEdition({ id: "", nom: "", email: "", roleId: "r-emp", perimetre: { niveau: "agence", ids: [app.agenceParDefaut] }, employeId: null, fournisseurId: null, actif: true })}>Inviter un utilisateur</Bouton>
         ) : undefined}
       />
 
@@ -125,7 +139,7 @@ export default function Utilisateurs() {
                     <th key={r.id} scope="col" className="px-2 py-4 text-center">
                       <span className="block text-xs font-semibold text-slate-900">{r.nom}</span>
                       <span className="block text-[10px] font-normal text-slate-500">{data.utilisateurs.filter((u) => u.roleId === r.id).length} util.</span>
-                      {r.id === "r-dg" && <Lock className="mx-auto mt-1 h-3 w-3 text-slate-400" aria-label="Rôle verrouillé" />}
+                      {r.id === "r-pdg" && <Lock className="mx-auto mt-1 h-3 w-3 text-slate-400" aria-label="Rôle verrouillé" />}
                     </th>
                   ))}
                 </tr>
@@ -137,7 +151,7 @@ export default function Utilisateurs() {
                     <th scope="row" className="sticky left-0 bg-paper px-6 py-2.5 text-left font-normal text-slate-800">{m.libelle}</th>
                     {rolesEditables.map((r) => (
                       <td key={r.id} className="px-2 py-2.5 text-center">
-                        <input type="checkbox" aria-label={`${r.nom} : ${m.libelle}`} checked={r.modules.includes(m.id)} disabled={r.id === "r-dg"} onChange={() => basculer(r, "modules", m.id)} className="h-4 w-4 accent-[var(--color-brand-700)]" />
+                        <input type="checkbox" aria-label={`${r.nom} : ${m.libelle}`} checked={r.modules.includes(m.id)} disabled={r.id === "r-pdg"} onChange={() => basculer(r, "modules", m.id)} className="h-4 w-4 accent-[var(--color-brand-700)]" />
                       </td>
                     ))}
                   </tr>
@@ -148,7 +162,7 @@ export default function Utilisateurs() {
                     <th scope="row" className="sticky left-0 bg-paper px-6 py-2.5 text-left font-normal text-slate-800">{dr.libelle}</th>
                     {rolesEditables.map((r) => (
                       <td key={r.id} className="px-2 py-2.5 text-center">
-                        <input type="checkbox" aria-label={`${r.nom} : ${dr.libelle}`} checked={r.droits.includes(dr.id)} disabled={r.id === "r-dg"} onChange={() => basculer(r, "droits", dr.id)} className="h-4 w-4 accent-[var(--color-brand-700)]" />
+                        <input type="checkbox" aria-label={`${r.nom} : ${dr.libelle}`} checked={r.droits.includes(dr.id)} disabled={r.id === "r-pdg"} onChange={() => basculer(r, "droits", dr.id)} className="h-4 w-4 accent-[var(--color-brand-700)]" />
                       </td>
                     ))}
                   </tr>
@@ -157,7 +171,7 @@ export default function Utilisateurs() {
             </table>
           </div>
           <p className="border-t border-slate-200/80 px-6 py-3 text-xs text-slate-500">
-            Le périmètre d&apos;agences se règle par utilisateur. Le rôle Direction générale est verrouillé pour éviter de perdre l&apos;accès à l&apos;administration. En production, ces droits sont contrôlés par le serveur.
+            Le périmètre d&apos;agences se règle par utilisateur. Le rôle PDG est verrouillé pour éviter de perdre l&apos;accès à l&apos;administration. En production, ces droits sont contrôlés par le serveur.
           </p>
         </Carte>
       )}
@@ -165,36 +179,44 @@ export default function Utilisateurs() {
       {onglet === "circuits" && (
         <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
           <Carte>
-            <TitreCarte titre="Seuils de validation des achats" aide="Montants hors taxes, par agence" action={<Bouton taille="sm" icone={Save} onClick={() => { maj((d) => ({ ...d, seuilsAchat: seuils })); toast("Seuils enregistrés. Ils s'appliquent aux prochaines commandes."); }}>Enregistrer</Bouton>} />
+            <TitreCarte titre="Seuils de validation des achats" aide="Par filiale, hors taxes, dans la devise du pays" action={<Bouton taille="sm" icone={Save} onClick={() => { maj((d) => ({ ...d, seuilsAchat: seuils })); toast("Seuils enregistrés. Ils s'appliquent aux prochaines commandes."); }}>Enregistrer</Bouton>} />
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="border-b border-slate-200/80 text-[11px] uppercase tracking-[0.1em] text-slate-500">
-                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">Agence</th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-semibold">Sans validation jusqu&apos;à</th>
-                    <th scope="col" className="px-6 py-2.5 text-right font-semibold">Direction d&apos;agence jusqu&apos;à</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">Filiale</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">Sans validation<br />jusqu&apos;à</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">Direction d&apos;agence<br />jusqu&apos;à</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-semibold">DG de filiale<br />jusqu&apos;à</th>
+                    <th scope="col" className="px-6 py-2.5 text-right font-semibold">DG de sous-région<br />jusqu&apos;à</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.agences.map((a) => {
-                    const s = seuils[a.id] ?? { libre: 0, agence: 0 };
-                    const champ = (k: keyof SeuilsAchat) => (
-                      <input inputMode="numeric" aria-label={`${a.nom} : ${k === "libre" ? "seuil sans validation" : "seuil agence"}`} value={nombre(s[k])}
-                        onChange={(e) => setSeuils({ ...seuils, [a.id]: { ...s, [k]: Number(e.target.value.replace(/\D/g, "")) } })}
-                        className="h-9 w-36 rounded-lg border border-slate-300 bg-paper px-2.5 text-right tabular-nums focus:border-brand-500 focus:outline-none" />
+                  {data.filiales.map((f) => {
+                    const s = seuils[f.id] ?? { libre: 0, agence: 0, filiale: 0, region: 0 };
+                    const champ = (k: keyof SeuilsAchat, libelle: string) => (
+                      <input inputMode="numeric" aria-label={`${f.pays} : ${libelle}`} value={nombre(s[k])}
+                        onChange={(e) => setSeuils({ ...seuils, [f.id]: { ...s, [k]: Number(e.target.value.replace(/\D/g, "")) } })}
+                        className="h-9 w-32 rounded-lg border border-slate-300 bg-paper px-2.5 text-right tabular-nums focus:border-brand-500 focus:outline-none" />
                     );
+                    const incoherent = !(s.libre <= s.agence && s.agence <= s.filiale && s.filiale <= s.region);
                     return (
-                      <tr key={a.id}>
-                        <th scope="row" className="px-6 py-3 text-left font-medium text-slate-900">{a.nom}</th>
-                        <td className="px-3 py-3 text-right">{champ("libre")}</td>
-                        <td className="px-6 py-3 text-right">{champ("agence")}</td>
+                      <tr key={f.id}>
+                        <th scope="row" className="px-6 py-3 text-left font-medium text-slate-900">
+                          {f.pays} <span className="font-mono text-xs font-normal text-slate-500">{f.devise}</span>
+                          {incoherent && <span className="block text-xs font-normal text-rose-700">Les seuils doivent aller croissant.</span>}
+                        </th>
+                        <td className="px-2 py-3 text-right">{champ("libre", "sans validation")}</td>
+                        <td className="px-2 py-3 text-right">{champ("agence", "direction d'agence")}</td>
+                        <td className="px-2 py-3 text-right">{champ("filiale", "DG de filiale")}</td>
+                        <td className="px-6 py-3 text-right">{champ("region", "DG de sous-région")}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-            <p className="px-6 py-4 text-xs text-slate-500">Au-delà du second seuil, la commande est validée par la direction d&apos;agence puis par la direction générale.</p>
+            <p className="px-6 py-4 text-xs text-slate-500">Chaque seuil franchi ajoute un niveau de validation. Au-delà du dernier, le PDG valide en dernier.</p>
           </Carte>
           <div className="space-y-6">
             <Carte className="p-6">
@@ -263,9 +285,15 @@ function FormUtilisateur({ initial, onValider, onAnnuler }: { initial: Utilisate
   const erreurs = {
     nom: !u.nom.trim() ? "Indiquez le nom." : null,
     email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email) ? "Adresse e-mail invalide." : data.utilisateurs.some((x) => x.email.toLowerCase() === u.email.toLowerCase() && x.id !== u.id) ? "Cette adresse est déjà utilisée." : null,
-    scope: !externe && u.scope !== "all" && u.scope.length === 0 ? "Choisissez au moins une agence." : null,
+    scope: !externe && u.perimetre.niveau !== "groupe" && u.perimetre.ids.length === 0 ? "Choisissez au moins un élément." : null,
   };
-  const salaries = data.employes.filter((e) => u.scope === "all" || u.scope.includes(e.agenceId));
+  const couvertes = agencesDuPerimetre(data, u.perimetre);
+  const salaries = data.employes.filter((e) => couvertes.includes(e.agenceId));
+  const choix: Record<Exclude<NiveauPerimetre, "groupe">, { id: string; libelle: string }[]> = {
+    region: data.regions.map((r) => ({ id: r.id, libelle: `${r.nom} (${data.filiales.filter((f) => f.regionId === r.id).map((f) => f.pays).join(", ")})` })),
+    filiale: data.filiales.map((f) => ({ id: f.id, libelle: `${f.pays} · ${f.nom}` })),
+    agence: data.agences.map((a) => ({ id: a.id, libelle: `${a.nom} · ${data.filiales.find((f) => f.id === a.filialeId)?.pays}` })),
+  };
 
   return (
     <form
@@ -274,7 +302,7 @@ function FormUtilisateur({ initial, onValider, onAnnuler }: { initial: Utilisate
         e.preventDefault();
         setSoumis(true);
         if (Object.values(erreurs).some(Boolean)) return;
-        onValider({ ...u, nom: u.nom.trim(), email: u.email.trim(), scope: externe ? [] : u.scope, fournisseurId: externe ? (u.fournisseurId ?? data.fournisseurs[0].id) : null, employeId: externe ? null : u.employeId });
+        onValider({ ...u, nom: u.nom.trim(), email: u.email.trim(), perimetre: externe ? { niveau: "agence", ids: [] } : u.perimetre, fournisseurId: externe ? (u.fournisseurId ?? data.fournisseurs[0].id) : null, employeId: externe ? null : u.employeId });
       }}
       className="space-y-4"
     >
@@ -298,19 +326,34 @@ function FormUtilisateur({ initial, onValider, onAnnuler }: { initial: Utilisate
       ) : (
         <>
           <fieldset>
-            <legend className="text-sm font-medium text-slate-800">Agences accessibles</legend>
-            <div className="mt-1.5 space-y-1.5 rounded-xl border border-slate-200 p-3">
-              <label className="flex items-center gap-2.5 text-sm font-medium">
-                <input type="checkbox" disabled={lui} checked={u.scope === "all"} onChange={(e) => setU({ ...u, scope: e.target.checked ? "all" : [] })} className="h-4 w-4 accent-[var(--color-brand-700)]" />
-                Toutes les agences, avec la vue consolidée du groupe
-              </label>
-              {u.scope !== "all" && data.agences.map((a) => (
-                <label key={a.id} className="flex items-center gap-2.5 pl-6 text-sm">
-                  <input type="checkbox" disabled={lui} checked={(u.scope as string[]).includes(a.id)} onChange={(e) => setU({ ...u, scope: e.target.checked ? [...(u.scope as string[]), a.id] : (u.scope as string[]).filter((x) => x !== a.id) })} className="h-4 w-4 accent-[var(--color-brand-700)]" />
-                  {a.nom}
-                </label>
+            <legend className="text-sm font-medium text-slate-800">Périmètre</legend>
+            <div role="radiogroup" className="mt-1.5 grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1">
+              {([["groupe", "Groupe"], ["region", "Sous-région"], ["filiale", "Pays"], ["agence", "Agences"]] as const).map(([n, l]) => (
+                <button key={n} type="button" role="radio" aria-checked={u.perimetre.niveau === n} disabled={lui}
+                  onClick={() => setU({ ...u, perimetre: { niveau: n, ids: n === "groupe" ? [] : u.perimetre.niveau === n ? u.perimetre.ids : [] } })}
+                  className={cn("rounded-lg py-1.5 text-xs font-medium", u.perimetre.niveau === n ? "bg-paper text-slate-900 shadow-xs" : "text-slate-600")}>
+                  {l}
+                </button>
               ))}
             </div>
+            {u.perimetre.niveau === "groupe" ? (
+              <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">Tous les pays et toutes les agences, avec la vue consolidée du groupe.</p>
+            ) : (
+              <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3">
+                {choix[u.perimetre.niveau].map((c) => {
+                  const coche = u.perimetre.ids.includes(c.id);
+                  return (
+                    <label key={c.id} className="flex items-center gap-2.5 text-sm">
+                      <input type="checkbox" disabled={lui} checked={coche}
+                        onChange={() => setU({ ...u, perimetre: { ...u.perimetre, ids: coche ? u.perimetre.ids.filter((x) => x !== c.id) : [...u.perimetre.ids, c.id] } })}
+                        className="h-4 w-4 accent-[var(--color-brand-700)]" />
+                      {c.libelle}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-1.5 text-xs text-slate-500">{couvertes.length} agence{couvertes.length > 1 ? "s" : ""} couverte{couvertes.length > 1 ? "s" : ""}. Une agence ajoutée plus tard à ce périmètre y entrera automatiquement.</p>
             {soumis && erreurs.scope && <p className="mt-1.5 text-xs font-medium text-rose-700">{erreurs.scope}</p>}
           </fieldset>
           <ChampLibre libelle="Fiche salarié liée" aide="Donne accès au badgeage, aux congés et à la feuille de temps.">

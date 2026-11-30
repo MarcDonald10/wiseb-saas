@@ -3,8 +3,8 @@
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Check, Copy, Eye, PencilLine, Plus, Printer, Save, Send, Trash2, X } from "lucide-react";
-import { TVA, totalLigne, totaux } from "@/lib/calculs";
+import { AlertTriangle, Check, Copy, Eye, Factory, PencilLine, Plus, Printer, Save, Send, Trash2, X } from "lucide-react";
+import { totalLigne, totaux, tvaDe } from "@/lib/calculs";
 import { TODAY, addDays, date, diffDays, nombre, taux } from "@/lib/format";
 import { nouvelId, numeroSuivant } from "@/lib/mock";
 import { useApp } from "@/lib/store";
@@ -41,6 +41,8 @@ function EditeurDevis() {
   const client = data.clients.find((c) => c.id === brouillon.clientId);
   const agenceId = client?.agenceId ?? app.agenceParDefaut;
   const t = totaux(brouillon.lignes);
+  const TVA = tvaDe(data, agenceId);
+  const pays = app.filiale(agenceId);
   const facturesLiees = data.factures.filter((f) => existant && f.devisId === existant.id);
 
   const entrepotsAgence = useMemo(() => data.entrepots.filter((e) => e.agenceId === agenceId).map((e) => e.id), [data.entrepots, agenceId]);
@@ -153,6 +155,10 @@ function EditeurDevis() {
               <>
                 <Bouton variante="secondaire" icone={Printer} onClick={() => window.print()}>Imprimer</Bouton>
                 <Bouton variante="secondaire" icone={Copy} onClick={dupliquer}>Dupliquer</Bouton>
+                {(brouillon.statut === "Accepté" || brouillon.statut === "Envoyé") && app.peut("production") && app.droit("production.lancer")
+                  && brouillon.lignes.some((l) => l.articleId && data.fichesProduit.some((f) => f.articleId === l.articleId)) && (
+                  <Bouton variante="secondaire" icone={Factory} onClick={() => router.push(`/production?devis=${brouillon.id}`)}>Lancer la fabrication</Bouton>
+                )}
                 {brouillon.statut === "Envoyé" && (
                   <>
                     <Bouton variante="danger" icone={X} onClick={() => changerStatut("Refusé", "Devis marqué comme refusé.")}>Refusé</Bouton>
@@ -196,7 +202,7 @@ function EditeurDevis() {
                   </select>
                 </ChampLibre>
               </div>
-              {client && <p className="mt-3 text-sm text-slate-500">{client.contact} · {client.email} · agence de {app.nomAgence(client.agenceId)}</p>}
+              {client && <p className="mt-3 text-sm text-slate-500">{client.contact} · {client.email} · agence de {app.nomAgence(client.agenceId)} · {pays?.pays}, TVA {taux(TVA)}, {pays?.devise}</p>}
             </Carte>
 
             <Carte>
@@ -236,6 +242,7 @@ function EditeurDevis() {
                       <label><span className="text-[10px] uppercase text-slate-500 lg:sr-only">TVA</span>
                         <select value={l.tva} onChange={(e) => majLigne(l.id, { tva: Number(e.target.value) })} className={PETIT}>
                           <option value={TVA}>{taux(TVA)}</option>
+                          {l.tva !== TVA && l.tva !== 0 && <option value={l.tva}>{taux(l.tva)}</option>}
                           <option value={0}>Exonéré</option>
                         </select>
                       </label>
