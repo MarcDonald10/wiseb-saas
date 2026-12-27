@@ -1,0 +1,18 @@
+{
+  "id": "/magasin",
+  "name": "WISED Magasin",
+  "short_name": "Magasin",
+  "description": "Réceptions, transferts, inventaires et livraisons, même sans réseau.",
+  "lang": "fr",
+  "start_url": "/magasin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a2019",
+  "theme_color": "#0a2019",
+  "icons": [
+    { "src": "/icones/magasin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/magasin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/magasin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -78,6 +78,7 @@ const TON_STATUT: Record<string, Ton> = {
   "En retard": "rouge", Refusé: "rouge", Rupture: "rouge", Absent: "rouge",
   Envoyé: "bleu", Envoyée: "bleu", Confirmée: "bleu", Validée: "bleu", "En cours": "bleu", Demandé: "bleu",
   "Automatique (seuil)": "bleu", Planifié: "neutre",
+  Livrée: "vert", Facturée: "vert", "Livrée partiellement": "ambre", "À livrer": "bleu", Annulée: "neutre", "À facturer": "ambre", Facturé: "vert",
 };
 export function Badge({ children, ton }: { children: string; ton?: Ton }) {
   const [fond, point] = TONS[ton ?? TON_STATUT[children] ?? "neutre"];
@@ -246,8 +247,8 @@ export function Progression({ valeur, alerte }: { valeur: number; alerte?: boole
 
 /* ---------- Fenêtre modale ---------- */
 
-export function Modale({ titre, ouverte, onFermer, children, large }: {
-  titre: string; ouverte: boolean; onFermer: () => void; children: React.ReactNode; large?: boolean;
+export function Modale({ titre, ouverte, onFermer, children, large, tresLarge }: {
+  titre: string; ouverte: boolean; onFermer: () => void; children: React.ReactNode; large?: boolean; tresLarge?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const idTitre = useId();
@@ -274,7 +275,7 @@ export function Modale({ titre, ouverte, onFermer, children, large }: {
         aria-modal="true"
         aria-labelledby={idTitre}
         tabIndex={-1}
-        className={cn("monte relative max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-paper shadow-2xl sm:rounded-3xl", large ? "sm:max-w-2xl" : "sm:max-w-md")}
+        className={cn("monte relative max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-paper shadow-2xl sm:rounded-3xl", tresLarge ? "sm:max-w-6xl" : large ? "sm:max-w-2xl" : "sm:max-w-md")}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-paper px-6 py-4">
           <h2 id={idTitre} className="font-display text-xl font-semibold text-slate-900">{titre}</h2>
@@ -293,31 +294,49 @@ export function Modale({ titre, ouverte, onFermer, children, large }: {
 export type Champ = {
   nom: string;
   libelle: string;
-  type?: "texte" | "nombre" | "date" | "choix";
+  type?: "texte" | "nombre" | "date" | "choix" | "email" | "telephone" | "zone";
   options?: { valeur: string; libelle: string }[];
   requis?: boolean;
   defaut?: string;
   aide?: string;
   placeholder?: string;
+  /** nombre : accepte 0 */
+  zero?: boolean;
+  /** nombre : accepte les décimales */
+  decimal?: boolean;
+  /** occupe toute la largeur en disposition sur deux colonnes */
+  large?: boolean;
 };
+
+/** Lit un nombre saisi à la française (espaces, virgule). */
+export const lireNombre = (v: string) => Number(v.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
 
 export const CLASSE_CHAMP =
   "h-11 w-full rounded-xl border bg-paper px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-shadow focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100";
 
-export function FormulaireModale({ titre, ouverte, onFermer, champs, onValider, libelleValider = "Enregistrer" }: {
+export function FormulaireModale({ titre, ouverte, onFermer, champs, onValider, libelleValider = "Enregistrer", verifier, large, introduction }: {
   titre: string; ouverte: boolean; onFermer: () => void; champs: Champ[];
   onValider: (valeurs: Record<string, string>) => void; libelleValider?: string;
+  /** contrôle d'ensemble (doublons, cohérence) : renvoie un message d'erreur ou null */
+  verifier?: (valeurs: Record<string, string>) => string | null;
+  /** fenêtre large, champs sur deux colonnes */
+  large?: boolean;
+  introduction?: React.ReactNode;
 }) {
   return (
-    <Modale titre={titre} ouverte={ouverte} onFermer={onFermer}>
-      {ouverte && <Formulaire champs={champs} onValider={onValider} onAnnuler={onFermer} libelleValider={libelleValider} />}
+    <Modale titre={titre} ouverte={ouverte} onFermer={onFermer} large={large}>
+      {ouverte && <Formulaire champs={champs} onValider={onValider} onAnnuler={onFermer} libelleValider={libelleValider} verifier={verifier} large={large} introduction={introduction} />}
     </Modale>
   );
 }
 
-function Formulaire({ champs, onValider, onAnnuler, libelleValider }: {
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function Formulaire({ champs, onValider, onAnnuler, libelleValider, verifier, large, introduction }: {
   champs: Champ[]; onValider: (v: Record<string, string>) => void; onAnnuler: () => void; libelleValider: string;
+  verifier?: (v: Record<string, string>) => string | null; large?: boolean; introduction?: React.ReactNode;
 }) {
+  const [erreurGlobale, setErreurGlobale] = useState<string | null>(null);
   const [valeurs, setValeurs] = useState<Record<string, string>>(() =>
     Object.fromEntries(champs.map((c) => [c.nom, c.defaut ?? (c.type === "choix" ? (c.options?.[0]?.valeur ?? "") : "")])),
   );
@@ -328,7 +347,14 @@ function Formulaire({ champs, onValider, onAnnuler, libelleValider }: {
   const erreur = (c: Champ): string | null => {
     const v = (valeurs[c.nom] ?? "").trim();
     if (c.requis !== false && !v) return "Ce champ est obligatoire.";
-    if (c.type === "nombre" && v && !(Number(v) > 0)) return "Saisissez un nombre supérieur à 0.";
+    if (c.type === "nombre" && v) {
+      const n = lireNombre(v);
+      if (Number.isNaN(n)) return "Saisissez un nombre.";
+      if (!c.decimal && !Number.isInteger(n)) return "Saisissez un nombre entier.";
+      if (c.zero ? n < 0 : !(n > 0)) return c.zero ? "Le nombre ne peut pas être négatif." : "Saisissez un nombre supérieur à 0.";
+    }
+    if (c.type === "email" && v && !EMAIL.test(v)) return "Saisissez une adresse e-mail valide.";
+    if (c.type === "telephone" && v && v.replace(/\D/g, "").length < 8) return "Saisissez un numéro complet, avec l'indicatif.";
     return null;
   };
 
@@ -339,10 +365,19 @@ function Formulaire({ champs, onValider, onAnnuler, libelleValider }: {
         e.preventDefault();
         setSoumis(true);
         if (champs.some((c) => erreur(c))) return;
-        onValider(valeurs);
+        // Les nombres sont rendus sous forme simple (« 1 500,5 » devient « 1500.5 ») ; les textes sont nettoyés.
+        const propres = Object.fromEntries(champs.map((c) => {
+          const v = valeurs[c.nom] ?? "";
+          return [c.nom, c.type === "nombre" && v.trim() ? String(lireNombre(v)) : c.type === "choix" ? v : v.trim()];
+        }));
+        const globale = verifier?.(propres) ?? null;
+        setErreurGlobale(globale);
+        if (globale) return;
+        onValider(propres);
       }}
-      className="space-y-4"
+      className={cn(large ? "grid gap-4 sm:grid-cols-2" : "space-y-4")}
     >
+      {introduction && <div className={cn("text-sm text-slate-600", large && "sm:col-span-2")}>{introduction}</div>}
       {champs.map((c) => {
         const id = `${base}-${c.nom}`;
         const err = (soumis || touches[c.nom]) && erreur(c);
@@ -356,7 +391,7 @@ function Formulaire({ champs, onValider, onAnnuler, libelleValider }: {
         };
         const changer = (v: string) => setValeurs((x) => ({ ...x, [c.nom]: v }));
         return (
-          <div key={c.nom}>
+          <div key={c.nom} className={cn(large && (c.large || c.type === "zone") && "sm:col-span-2")}>
             <label htmlFor={id} className="text-sm font-medium text-slate-800">
               {c.libelle}
               {c.requis === false && <span className="font-normal text-slate-400"> (facultatif)</span>}
@@ -365,11 +400,13 @@ function Formulaire({ champs, onValider, onAnnuler, libelleValider }: {
               <select {...commun} onChange={(e) => changer(e.target.value)}>
                 {c.options?.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
               </select>
+            ) : c.type === "zone" ? (
+              <textarea {...commun} rows={3} placeholder={c.placeholder} onChange={(e) => changer(e.target.value)} className={cn(commun.className, "h-auto py-2.5")} />
             ) : (
               <input
                 {...commun}
-                type={c.type === "date" ? "date" : "text"}
-                inputMode={c.type === "nombre" ? "numeric" : undefined}
+                type={c.type === "date" ? "date" : c.type === "email" ? "email" : c.type === "telephone" ? "tel" : "text"}
+                inputMode={c.type === "nombre" ? (c.decimal ? "decimal" : "numeric") : undefined}
                 placeholder={c.placeholder}
                 onChange={(e) => changer(e.target.value)}
               />
@@ -379,7 +416,8 @@ function Formulaire({ champs, onValider, onAnnuler, libelleValider }: {
           </div>
         );
       })}
-      <div className="flex justify-end gap-2 pt-3">
+      {erreurGlobale && <p role="alert" className={cn("rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800 ring-1 ring-inset ring-rose-100", large && "sm:col-span-2")}>{erreurGlobale}</p>}
+      <div className={cn("flex justify-end gap-2 pt-3", large && "sm:col-span-2")}>
         <Bouton variante="secondaire" onClick={onAnnuler}>Annuler</Bouton>
         <Bouton type="submit">{libelleValider}</Bouton>
       </div>

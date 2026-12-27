@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, LogIn, LogOut, Send, UserRound } from "lucide-react";
+import Link from "next/link";
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, LogIn, LogOut, Send, Smartphone, UserRound } from "lucide-react";
 import { badger, demanderConge, enregistrerFeuille, etapesConge, statutFeuille } from "@/lib/actions";
 import { soldeConges } from "@/lib/calculs";
 import { TODAY, addDays, date, dateCourte, decimal, joursOuvres, lundiDe } from "@/lib/format";
@@ -47,7 +48,10 @@ export default function MonEspace() {
             <p className="mt-1 text-sm text-brand-100/80">{e.poste} · {e.departement} · {app.nomAgence(e.agenceId)} · matricule {e.matricule}</p>
           </div>
           <div className="w-full rounded-2xl bg-white/[0.07] p-4 ring-1 ring-inset ring-white/10 sm:w-auto sm:min-w-64">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-200/80"><Clock className="h-3.5 w-3.5" aria-hidden />Badgeage du jour</p>
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-200/80">
+              <Clock className="h-3.5 w-3.5" aria-hidden />Badgeage du jour
+              <Link href="/badgeage" className="ml-auto inline-flex items-center gap-1 normal-case tracking-normal text-accent-300 underline-offset-2 hover:underline"><Smartphone className="h-3.5 w-3.5" aria-hidden />Sur le téléphone</Link>
+            </p>
             <p className="mt-2 text-sm text-brand-50" aria-live="polite">
               {!pointage ? "Pas encore badgé aujourd'hui." : pointage.sortie ? `Journée terminée : ${pointage.entree} → ${pointage.sortie} (${decimal(pointage.heures)} h)` : `Entrée à ${pointage.entree}. Bonne journée !`}
             </p>

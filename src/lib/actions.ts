@@ -2,10 +2,14 @@
  * Opérations métier sur les données. Chaque fonction renvoie un nouvel état sans modifier l'ancien.
  * Côté serveur, ces règles seront appliquées par l'API ; l'interface se contente de les appeler.
  */
-import { besoinsComposants, circuitAchat, lotsOrdonnes, seuilsDe, totalAchat } from "./calculs";
+import { besoinsComposants, circuitAchat, etatLot, lotsOrdonnes, seuilsDe, totalAchat, totaux } from "./calculs";
 import { TODAY, addDays, joursOuvres } from "./format";
 import { nouvelId, numeroSuivant, type Donnees } from "./mock";
-import type { CommandeFournisseur, Conge, FeuilleTemps, LigneTemps, MoyenPaiement, OrdreFabrication, Profil } from "./types";
+import { empreinte } from "./securite";
+import type {
+  CommandeClient, CommandeFournisseur, Conge, EvenementSecurite, Facture, FeuilleTemps, Ligne, LigneCommande, LigneLivraison, LigneTemps, Livraison, MoyenPaiement,
+  OrdreFabrication, Profil, StatutCommandeClient,
+} from "./types";
 
 /* ---------- Congés ---------- */
 
@@ -414,4 +418,231 @@ export function calculerBesoins(d: Donnees, dans: (agenceId: string) => boolean)
     if (manque > 0) acheter.push({ ...b, besoin: Math.round(b.besoin * 100) / 100, disponible, enCommande, manque, fabrique: d.fichesProduit.some((f) => f.articleId === b.articleId) });
   }
   return { fabriquer, acheter };
+}
+
+/* ---------- Commandes clients et livraisons ---------- */
+
+const resteALivrer = (l: LigneCommande) => Math.max(0, l.quantite - l.livre);
+
+/** Statut d'une commande d'après ses lignes : livrée, facturée ou en cours. */
+export function statutCommandeClient(c: Pick<CommandeClient, "lignes" | "statut">): StatutCommandeClient {
+  if (c.statut === "Annulée") return "Annulée";
+  const toutLivre = c.lignes.every((l) => l.livre >= l.quantite);
+  if (toutLivre && c.lignes.every((l) => l.facture >= l.quantite)) return "Facturée";
+  if (toutLivre) return "Livrée";
+  return c.lignes.some((l) => l.livre > 0) ? "Livrée partiellement" : "Confirmée";
+}
+
+/** Disponibilité de chaque ligne dans l'entrepôt de la commande : la quantité déjà réservée pour cette commande compte comme disponible. */
+export function disponibilitesCommande(d: Donnees, c: CommandeClient, entrepotId = c.entrepotId) {
+  return c.lignes.map((l) => {
+    const reste = resteALivrer(l);
+    if (!l.articleId) return { ligneId: l.id, reste, disponible: reste, manque: 0 };
+    const st = d.stocks.find((s) => s.articleId === l.articleId && s.entrepotId === entrepotId);
+    const reserveIci = entrepotId === c.entrepotId && c.statut !== "Annulée" ? reste : 0;
+    const disponible = st ? Math.max(0, Math.min(st.physique, st.physique - st.reserve + reserveIci)) : 0;
+    return { ligneId: l.id, reste, disponible, manque: Math.max(0, reste - disponible) };
+  });
+}
+
+/** Modifie la réservation des articles d'une commande dans son entrepôt (signe + : réserver, − : libérer). */
+function reserver(stocks: Donnees["stocks"], entrepotId: string, lignes: { articleId: string | null; quantite: number }[], signe: 1 | -1) {
+  return stocks.map((s) => {
+    if (s.entrepotId !== entrepotId) return s;
+    const q = lignes.filter((l) => l.articleId === s.articleId).reduce((t, l) => t + l.quantite, 0);
+    return q ? { ...s, reserve: Math.max(0, s.reserve + signe * q) } : s;
+  });
+}
+
+/** Devis accepté : il devient une commande qui réserve le stock de l'entrepôt choisi. */
+export function creerCommandeClient(d: Donnees, devisId: string, p: {
+  entrepotId: string; livraisonPrevue: string; adresseLivraison: string; reference: string; note: string; par: string;
+}): { donnees: Donnees; commande: CommandeClient } {
+  const dv = d.devis.find((x) => x.id === devisId)!;
+  const commande: CommandeClient = {
+    id: nouvelId("cc"), numero: numeroSuivant("CC", dv.agenceId, d.commandesClients), agenceId: dv.agenceId, clientId: dv.clientId, devisId,
+    entrepotId: p.entrepotId, date: TODAY, livraisonPrevue: p.livraisonPrevue, commercial: dv.commercial, adresseLivraison: p.adresseLivraison,
+    reference: p.reference, lignes: dv.lignes.map((l) => ({ ...l, id: nouvelId("lc"), livre: 0, facture: 0 })), montant: dv.montant, statut: "Confirmée", note: p.note,
+  };
+  return {
+    commande,
+    donnees: {
+      ...d,
+      devis: d.devis.map((x) => (x.id === devisId ? { ...x, statut: "Accepté" as const } : x)),
+      commandesClients: [commande, ...d.commandesClients],
+      stocks: reserver(d.stocks, p.entrepotId, commande.lignes, 1),
+    },
+  };
+}
+
+/** Change l'entrepôt d'expédition : la réservation suit. */
+export function changerEntrepotCommande(d: Donnees, id: string, entrepotId: string): Donnees {
+  const c = d.commandesClients.find((x) => x.id === id)!;
+  const restes = c.lignes.map((l) => ({ articleId: l.articleId, quantite: resteALivrer(l) }));
+  return {
+    ...d,
+    stocks: reserver(reserver(d.stocks, c.entrepotId, restes, -1), entrepotId, restes, 1),
+    commandesClients: d.commandesClients.map((x) => (x.id === id ? { ...x, entrepotId } : x)),
+  };
+}
+
+/** Bon de livraison : sort le stock (lots en FEFO ou FIFO, hors lots périmés) et libère la réservation. */
+export function livrerCommande(d: Donnees, id: string, quantites: { ligneId: string; quantite: number }[], p: {
+  par: string; transporteur: string; receptionnaire: string; date?: string;
+}): { donnees: Donnees; livraison: Livraison | null } {
+  const c = d.commandesClients.find((x) => x.id === id)!;
+  const dispo = disponibilitesCommande(d, c);
+  const utiles = quantites
+    .map((q) => {
+      const l = c.lignes.find((x) => x.id === q.ligneId)!;
+      const max = Math.min(resteALivrer(l), dispo.find((x) => x.ligneId === l.id)!.disponible);
+      return { ligne: l, quantite: Math.max(0, Math.min(q.quantite, max)) };
+    })
+    .filter((x) => x.quantite > 0);
+  if (!utiles.length) return { donnees: d, livraison: null };
+
+  const jour = p.date ?? TODAY;
+  const numero = numeroSuivant("BL", c.agenceId, d.livraisons);
+  let stocks = d.stocks;
+  let lots = d.lots;
+  const mouvements = [...d.mouvements];
+  const lignes: LigneLivraison[] = utiles.map(({ ligne, quantite }) => {
+    const lotsPris: { numero: string; quantite: number }[] = [];
+    if (ligne.articleId) {
+      const article = d.articles.find((a) => a.id === ligne.articleId)!;
+      if (article.suivi === "Lot") {
+        let reste = quantite;
+        const candidats = lots.filter((x) => x.articleId === article.id && x.entrepotId === c.entrepotId && etatLot(x) !== "Expiré");
+        for (const lot of lotsOrdonnes(candidats, article)) {
+          if (reste <= 0) break;
+          const q = Math.min(reste, lot.quantite);
+          lotsPris.push({ numero: lot.numero, quantite: q });
+          lots = lots.map((x) => (x.id === lot.id ? { ...x, quantite: x.quantite - q } : x));
+          reste -= q;
+        }
+      }
+      stocks = stocks.map((s) => s.articleId === article.id && s.entrepotId === c.entrepotId
+        ? { ...s, physique: Math.max(0, s.physique - quantite), reserve: Math.max(0, s.reserve - quantite) }
+        : s);
+      mouvements.unshift({ id: nouvelId("mv"), date: jour, agenceId: c.agenceId, entrepotId: c.entrepotId, articleId: article.id, type: "Sortie", quantite, reference: numero, lot: lotsPris[0]?.numero ?? null, par: p.par });
+    }
+    return { ligneId: ligne.id, articleId: ligne.articleId, designation: ligne.designation, quantite, lots: lotsPris };
+  });
+  const livraison: Livraison = {
+    id: nouvelId("bl"), numero, commandeId: id, agenceId: c.agenceId, clientId: c.clientId, entrepotId: c.entrepotId, date: jour, par: p.par,
+    transporteur: p.transporteur, receptionnaire: p.receptionnaire, lignes, factureId: null,
+  };
+  const nouvellesLignes = c.lignes.map((l) => {
+    const u = utiles.find((x) => x.ligne.id === l.id);
+    return u ? { ...l, livre: l.livre + u.quantite } : l;
+  });
+  return {
+    livraison,
+    donnees: {
+      ...d, stocks, lots, mouvements,
+      livraisons: [livraison, ...d.livraisons],
+      commandesClients: d.commandesClients.map((x) => (x.id === id ? { ...x, lignes: nouvellesLignes, statut: statutCommandeClient({ ...x, lignes: nouvellesLignes }) } : x)),
+    },
+  };
+}
+
+/** Facture établie à partir d'un bon de livraison : on facture ce qui a été livré, aux prix de la commande. */
+export function facturerLivraison(d: Donnees, livraisonId: string): { donnees: Donnees; facture: Facture } {
+  const bl = d.livraisons.find((x) => x.id === livraisonId)!;
+  const c = d.commandesClients.find((x) => x.id === bl.commandeId)!;
+  const lignes: Ligne[] = bl.lignes.map((l) => {
+    const lc = c.lignes.find((x) => x.id === l.ligneId)!;
+    return { id: nouvelId("l"), articleId: lc.articleId, designation: lc.designation, quantite: l.quantite, prixUnitaire: lc.prixUnitaire, remise: lc.remise, tva: lc.tva };
+  });
+  const facture: Facture = {
+    id: nouvelId("fa"), numero: numeroSuivant("FAC", c.agenceId, d.factures), agenceId: c.agenceId, clientId: c.clientId, devisId: c.devisId,
+    commandeId: c.id, livraisonId, date: TODAY, echeance: addDays(TODAY, 30), lignes, montant: totaux(lignes).ttc, paye: 0, paiements: [], statut: "En attente", moyen: "—",
+  };
+  const nouvellesLignes = c.lignes.map((l) => {
+    const q = bl.lignes.filter((x) => x.ligneId === l.id).reduce((s, x) => s + x.quantite, 0);
+    return q ? { ...l, facture: l.facture + q } : l;
+  });
+  return {
+    facture,
+    donnees: {
+      ...d,
+      factures: [facture, ...d.factures],
+      livraisons: d.livraisons.map((x) => (x.id === livraisonId ? { ...x, factureId: facture.id } : x)),
+      commandesClients: d.commandesClients.map((x) => (x.id === c.id ? { ...x, lignes: nouvellesLignes, statut: statutCommandeClient({ ...x, lignes: nouvellesLignes }) } : x)),
+    },
+  };
+}
+
+/** Annulation : le reste à livrer est libéré. Ce qui est déjà livré reste livré. */
+export function annulerCommandeClient(d: Donnees, id: string): Donnees {
+  const c = d.commandesClients.find((x) => x.id === id)!;
+  return {
+    ...d,
+    stocks: reserver(d.stocks, c.entrepotId, c.lignes.map((l) => ({ articleId: l.articleId, quantite: resteALivrer(l) })), -1),
+    commandesClients: d.commandesClients.map((x) => (x.id === id ? { ...x, statut: "Annulée" as const } : x)),
+  };
+}
+
+/* ---------- Sécurité des comptes ---------- */
+
+const ajouterMinutes = (iso: string, minutes: number) => {
+  const t = new Date(`${iso}:00Z`).getTime() + minutes * 60000;
+  return new Date(t).toISOString().slice(0, 16);
+};
+
+export function journaliser(d: Donnees, utilisateurId: string, type: EvenementSecurite["type"], date: string, appareil: string): Donnees {
+  return { ...d, evenementsSecurite: [{ id: nouvelId("ev"), utilisateurId, date, appareil, type }, ...d.evenementsSecurite].slice(0, 400) };
+}
+
+/** La double vérification est exigée si l'utilisateur l'a activée ou si son rôle l'impose. */
+export const doubleFacteurRequis = (d: Donnees, utilisateurId: string) => {
+  const u = d.utilisateurs.find((x) => x.id === utilisateurId);
+  const c = d.comptes.find((x) => x.utilisateurId === utilisateurId);
+  return !!u && (!!c?.doubleFacteur || d.politiqueSecurite.doubleFacteurRoles.includes(u.roleId));
+};
+
+export type ResultatConnexion =
+  | { etat: "ok"; utilisateurId: string }
+  | { etat: "incorrect"; restant: number }
+  | { etat: "bloque"; jusqua: string }
+  | { etat: "inactif" };
+
+/** Vérifie l'adresse et le mot de passe. Compte les échecs et bloque le compte après trop d'essais. */
+export function verifierIdentifiants(d: Donnees, email: string, motDePasse: string, date: string, app: string): { donnees: Donnees; resultat: ResultatConnexion } {
+  const u = d.utilisateurs.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
+  const pol = d.politiqueSecurite;
+  // Adresse inconnue : même réponse qu'un mauvais mot de passe, pour ne pas révéler les comptes existants.
+  if (!u) return { donnees: d, resultat: { etat: "incorrect", restant: pol.tentativesMax } };
+  if (!u.actif) return { donnees: d, resultat: { etat: "inactif" } };
+  const c = d.comptes.find((x) => x.utilisateurId === u.id);
+  if (!c) return { donnees: d, resultat: { etat: "incorrect", restant: pol.tentativesMax } };
+  if (c.bloqueJusqua && c.bloqueJusqua > date) return { donnees: d, resultat: { etat: "bloque", jusqua: c.bloqueJusqua } };
+  const majCompte = (patch: Partial<typeof c>) => ({ ...d, comptes: d.comptes.map((x) => (x.utilisateurId === u.id ? { ...x, ...patch } : x)) });
+  if (c.empreinte !== empreinte(motDePasse, u.id)) {
+    const echecs = (c.bloqueJusqua ? 0 : c.echecs) + 1;
+    if (echecs >= pol.tentativesMax) {
+      const jusqua = ajouterMinutes(date, pol.blocage);
+      return { donnees: journaliser(majCompte({ echecs: 0, bloqueJusqua: jusqua }), u.id, "Compte bloqué", date, app), resultat: { etat: "bloque", jusqua } };
+    }
+    return { donnees: journaliser(majCompte({ echecs, bloqueJusqua: null }), u.id, "Échec de connexion", date, app), resultat: { etat: "incorrect", restant: pol.tentativesMax - echecs } };
+  }
+  return { donnees: majCompte({ echecs: 0, bloqueJusqua: null }), resultat: { etat: "ok", utilisateurId: u.id } };
+}
+
+export function connexionReussie(d: Donnees, utilisateurId: string, date: string, app: string): Donnees {
+  const suite = { ...d, comptes: d.comptes.map((x) => (x.utilisateurId === utilisateurId ? { ...x, derniereConnexion: date } : x)) };
+  return journaliser(suite, utilisateurId, "Connexion", date, app);
+}
+
+export function changerMotDePasse(d: Donnees, utilisateurId: string, nouveau: string, date: string, app: string, type: "Mot de passe modifié" | "Mot de passe réinitialisé"): Donnees {
+  const suite = {
+    ...d,
+    comptes: d.comptes.map((x) => (x.utilisateurId === utilisateurId ? { ...x, empreinte: empreinte(nouveau, utilisateurId), motDePasseModifie: date.slice(0, 10), echecs: 0, bloqueJusqua: null } : x)),
+  };
+  return journaliser(suite, utilisateurId, type, date, app);
+}
+
+export function reglerDoubleFacteur(d: Donnees, utilisateurId: string, actif: boolean, telephone: string, date: string, app: string): Donnees {
+  const suite = { ...d, comptes: d.comptes.map((x) => (x.utilisateurId === utilisateurId ? { ...x, doubleFacteur: actif, telephone } : x)) };
+  return journaliser(suite, utilisateurId, actif ? "Double vérification activée" : "Double vérification désactivée", date, app);
 }

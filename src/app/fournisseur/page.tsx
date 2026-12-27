@@ -49,7 +49,7 @@ export default function PortailFournisseur() {
               <p className="font-medium">{user.nom}</p>
               <p className="text-xs text-brand-200/80">{f.nom}</p>
             </div>
-            <button type="button" onClick={app.deconnecter} aria-label="Se déconnecter" className="rounded-full p-2 text-brand-100 hover:bg-white/10"><LogOut className="h-4 w-4" aria-hidden /></button>
+            <button type="button" onClick={() => app.deconnecter()} aria-label="Se déconnecter" className="rounded-full p-2 text-brand-100 hover:bg-white/10"><LogOut className="h-4 w-4" aria-hidden /></button>
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-8">

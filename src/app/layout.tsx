@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppProvider } from "@/lib/store";
+import { AlerteSession } from "@/components/securite";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/fraunces";
 import "./globals.css";
@@ -13,7 +14,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" className="h-full antialiased">
       <body className="min-h-full">
-        <AppProvider>{children}</AppProvider>
+        <AppProvider>
+          {children}
+          <AlerteSession />
+        </AppProvider>
       </body>
     </html>
   );

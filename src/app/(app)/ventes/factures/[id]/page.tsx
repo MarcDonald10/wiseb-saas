@@ -27,6 +27,7 @@ export default function PageFacture() {
 
   const client = data.clients.find((c) => c.id === f.clientId)!;
   const devis = f.devisId ? data.devis.find((d) => d.id === f.devisId) : null;
+  const livraison = f.livraisonId ? data.livraisons.find((l) => l.id === f.livraisonId) : null;
   const reste = f.montant - f.paye;
   const lien = typeof window !== "undefined" ? `${window.location.origin}/payer/${f.id}` : `/payer/${f.id}`;
   const retard = f.statut !== "Payée" ? diffDays(f.echeance, TODAY) : 0;
@@ -45,6 +46,7 @@ export default function PageFacture() {
               <Badge>{f.statut}</Badge>
               <span>émise le {date(f.date)} · échéance {date(f.echeance)}{retard > 0 && <strong className="font-medium text-rose-700"> · {retard} jours de retard</strong>}</span>
               {devis && <span>· issue du devis <Link href={`/ventes/devis/${devis.id}`} className="font-mono underline underline-offset-2">{devis.numero}</Link></span>}
+              {livraison && <span>· livraison <Link href={`/ventes/livraisons/${livraison.id}`} className="font-mono underline underline-offset-2">{livraison.numero}</Link></span>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">

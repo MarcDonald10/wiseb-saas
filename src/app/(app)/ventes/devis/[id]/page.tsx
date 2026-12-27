@@ -8,7 +8,8 @@ import { totalLigne, totaux, tvaDe } from "@/lib/calculs";
 import { TODAY, addDays, date, diffDays, nombre, taux } from "@/lib/format";
 import { nouvelId, numeroSuivant } from "@/lib/mock";
 import { useApp } from "@/lib/store";
-import type { Devis, Facture, Ligne } from "@/lib/types";
+import type { Devis, Ligne } from "@/lib/types";
+import { ModaleCommande } from "@/components/commande";
 import { Badge, Bouton, CLASSE_CHAMP, Carte, ChampLibre, EtatVide, Retour, TitreCarte, cn } from "@/components/ui";
 import { DocumentVente } from "@/components/vente";
 
@@ -36,6 +37,7 @@ function EditeurDevis() {
     commercial: user!.nom, lignes: [], montant: 0, notes: "Délai de livraison : 10 jours ouvrés après acceptation.\nInstallation et mise en service incluses.", statut: "Brouillon",
   });
   const [apercu, setApercu] = useState(false);
+  const [commande, setCommande] = useState(false);
   const [soumis, setSoumis] = useState(false);
 
   const client = data.clients.find((c) => c.id === brouillon.clientId);
@@ -44,6 +46,7 @@ function EditeurDevis() {
   const TVA = tvaDe(data, agenceId);
   const pays = app.filiale(agenceId);
   const facturesLiees = data.factures.filter((f) => existant && f.devisId === existant.id);
+  const commandesLiees = data.commandesClients.filter((c) => existant && c.devisId === existant.id);
 
   const entrepotsAgence = useMemo(() => data.entrepots.filter((e) => e.agenceId === agenceId).map((e) => e.id), [data.entrepots, agenceId]);
   const disponible = (articleId: string) =>
@@ -95,17 +98,6 @@ function EditeurDevis() {
     return final;
   }
 
-  function facturer() {
-    const factureId = nouvelId("fa");
-    const numero = numeroSuivant("FAC", brouillon.agenceId, data.factures);
-    const facture: Facture = {
-      id: factureId, numero, agenceId: brouillon.agenceId, clientId: brouillon.clientId, devisId: brouillon.id, date: TODAY,
-      echeance: addDays(TODAY, 30), lignes: brouillon.lignes, montant: brouillon.montant, paye: 0, paiements: [], statut: "En attente", moyen: "—",
-    };
-    maj((d) => ({ ...d, devis: d.devis.map((x) => (x.id === brouillon.id ? { ...x, statut: "Accepté" as const } : x)), factures: [facture, ...d.factures] }));
-    toast(`Devis accepté. Facture ${numero} créée.`);
-    router.push(`/ventes/factures/${factureId}`);
-  }
 
   function changerStatut(statut: Devis["statut"], message: string) {
     maj((d) => ({ ...d, devis: d.devis.map((x) => (x.id === brouillon.id ? { ...x, statut } : x)) }));
@@ -162,7 +154,7 @@ function EditeurDevis() {
                 {brouillon.statut === "Envoyé" && (
                   <>
                     <Bouton variante="danger" icone={X} onClick={() => changerStatut("Refusé", "Devis marqué comme refusé.")}>Refusé</Bouton>
-                    <Bouton icone={Check} onClick={facturer}>Accepté : facturer</Bouton>
+                    <Bouton icone={Check} onClick={() => setCommande(true)}>Accepté : créer la commande</Bouton>
                   </>
                 )}
               </>
@@ -174,6 +166,13 @@ function EditeurDevis() {
           <div role="alert" className="mb-5 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-inset ring-rose-100">
             {erreurs.map((e) => <p key={e}>{e}</p>)}
           </div>
+        )}
+        {commandesLiees.length > 0 && (
+          <p className="mb-5 rounded-2xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
+            Commande :{" "}
+            {commandesLiees.map((c) => <Link key={c.id} href={`/ventes/commandes/${c.id}`} className="mr-2 font-mono font-semibold underline underline-offset-2">{c.numero}</Link>)}
+            · {commandesLiees[0].statut.toLowerCase()}
+          </p>
         )}
         {facturesLiees.length > 0 && (
           <p className="mb-5 rounded-2xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
@@ -301,6 +300,15 @@ function EditeurDevis() {
           </aside>
         </div>
       )}
+      <ModaleCommande
+        devis={commande ? brouillon : null}
+        onFermer={() => setCommande(false)}
+        onCreee={(c) => {
+          setCommande(false);
+          toast(`Commande ${c.numero} confirmée. Le stock est réservé.`);
+          router.push(`/ventes/commandes/${c.id}`);
+        }}
+      />
     </>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { AlertTriangle, Diamond, Plus, SearchX, ZoomIn, ZoomOut } from "lucide-react";
+import { AlertTriangle, Diamond, Pencil, Plus, SearchX, ZoomIn, ZoomOut } from "lucide-react";
+import { FicheProjet as ModaleProjet } from "@/components/fiches";
 import { rentabilite } from "@/lib/calculs";
 import { TODAY, addDays, date, dateCourte, diffDays, fcfa, fcfaCourt, maxDate, pct } from "@/lib/format";
 import { nouvelId } from "@/lib/mock";
@@ -54,6 +55,7 @@ export default function FicheProjet() {
   const { data, maj, toast } = app;
   const [onglet, setOnglet] = useState<Onglet>("gantt");
   const [edition, setEdition] = useState<Tache | null>(null);
+  const [editionProjet, setEditionProjet] = useState(false);
 
   const p = data.projets.find((x) => x.id === id);
   if (!p || !app.agencesVisibles.some((a) => a.id === p.agenceId)) {
@@ -85,8 +87,12 @@ export default function FicheProjet() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-700">{p.code} · {app.nomAgence(p.agenceId)}</p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-slate-900 sm:text-4xl">{p.nom}</h1>
         </div>
-        <Badge>{p.statut}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge>{p.statut}</Badge>
+          <Bouton variante="secondaire" taille="sm" icone={Pencil} onClick={() => setEditionProjet(true)}>Modifier</Bouton>
+        </div>
       </div>
+      <ModaleProjet projet={editionProjet ? p : null} onFermer={() => setEditionProjet(false)} />
 
       <Carte className="mb-6 p-6">
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">

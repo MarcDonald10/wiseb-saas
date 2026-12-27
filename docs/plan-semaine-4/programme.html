@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ERP WISED · Programme du 7 au 31 décembre 2026</title>
+<style>
+  @font-face { font-family: "Fraunces"; src: url("fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Geist"; src: url("geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  @page { size: A4; margin: 12mm 15mm 10mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Geist", "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.4; color: #1b1916; }
+  h1 { font-family: "Fraunces", Georgia, serif; font-weight: 600; letter-spacing: -0.015em; margin: 4px 0 0; font-size: 22pt; line-height: 1.15; }
+  p { margin: 0; }
+  .marque { display: flex; align-items: center; gap: 8px; font-family: "Fraunces", Georgia, serif; font-size: 13pt; font-weight: 600; color: #10523b; }
+  .marque b { color: #d99b21; }
+  header { border-bottom: 2px solid #10523b; padding-bottom: 10px; }
+  .sur { margin-top: 12px; font-size: 7.5pt; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #8f600d; }
+  .intro { margin-top: 6px; color: #5a554b; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  tr.semaine td { padding: 11px 0 5px; border-bottom: 1.5px solid #10523b; }
+  tr.semaine b { font-family: "Fraunces", Georgia, serif; font-size: 12.5pt; font-weight: 600; color: #10523b; }
+  tr.semaine span { margin-left: 8px; font-size: 7.5pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #8f600d; }
+  td { vertical-align: top; padding: 5px 10px 5px 0; border-bottom: 1px solid #e5e0d4; }
+  td.jour { width: 26mm; white-space: nowrap; font-family: "Fraunces", Georgia, serif; font-weight: 600; color: #10523b; }
+  td.quoi { color: #43403a; }
+  td.quoi b { font-weight: 600; color: #1b1916; }
+  tr.ferie td { color: #a59e8d; font-style: italic; }
+  tr.ferie td.jour { color: #a59e8d; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="marque">
+      <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#e7b547"/>
+        <path d="M7 10.5 11.5 22 16 12.5 20.5 22 25 10.5" stroke="#0a2019" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13.2 18.4 16 12.5l2.8 5.9" stroke="#fffefb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Wised<b>.</b></span>
+    </div>
+    <p class="sur">Programme · 7 au 31 décembre 2026</p>
+    <h1>Des interfaces aux tests globaux</h1>
+    <p class="intro">Nous terminons les interfaces la semaine du 7, construisons le serveur les semaines du 14 et du 21, puis lançons les tests globaux à partir du 28.</p>
+  </header>
+
+  <table>
+    <tbody>
+      <tr class="semaine"><td colspan="2"><b>Semaine du 7 décembre</b><span>Interfaces</span></td></tr>
+      <tr><td class="jour">Lundi 7</td><td class="quoi"><b>Les fiches de base.</b> Créer et modifier salariés, fournisseurs, articles, clients, projets et opportunités.</td></tr>
+      <tr><td class="jour">Mardi 8</td><td class="quoi"><b>La commande client et la livraison.</b> La commande réserve le stock, la livraison le sort, la facture suit la livraison.</td></tr>
+      <tr><td class="jour">Mercredi 9</td><td class="quoi"><b>La connexion sécurisée.</b> Mot de passe, mot de passe oublié, double vérification pour la direction, page « Mon profil ».</td></tr>
+      <tr><td class="jour">Jeudi 10</td><td class="quoi"><b>Le travail sans réseau.</b> Magasinier et badgeage installables sur le téléphone, saisies gardées hors réseau.</td></tr>
+      <tr><td class="jour">Vendredi 11</td><td class="quoi"><b>Préparation du serveur, tests et démonstration.</b> Liste des services dont chaque écran a besoin, vérification des interfaces.</td></tr>
+
+      <tr class="semaine"><td colspan="2"><b>Semaine du 14 décembre</b><span>Serveur</span></td></tr>
+      <tr><td class="jour">Lundi 14</td><td class="quoi"><b>La base de données et l&apos;organisation.</b> Groupe, pays, agences, utilisateurs, rôles et droits.</td></tr>
+      <tr><td class="jour">Mardi 15</td><td class="quoi"><b>La sécurité.</b> Comptes et connexion, chacun ne voit que son périmètre.</td></tr>
+      <tr><td class="jour">Mercredi 16</td><td class="quoi"><b>Les stocks et les achats.</b> Articles, entrepôts, lots, commandes fournisseurs, réceptions.</td></tr>
+      <tr><td class="jour">Jeudi 17</td><td class="quoi"><b>Les ventes.</b> Clients, devis, commandes, livraisons, factures et paiements.</td></tr>
+      <tr><td class="jour">Vendredi 18</td><td class="quoi"><b>Les RH et les projets.</b> Salariés, congés, badgeage, feuilles de temps, projets et tâches.</td></tr>
+
+      <tr class="semaine"><td colspan="2"><b>Semaine du 21 décembre</b><span>Serveur et branchement</span></td></tr>
+      <tr><td class="jour">Lundi 21</td><td class="quoi"><b>La production.</b> Fiches produits, ordres de fabrication, atelier et coûts.</td></tr>
+      <tr><td class="jour">Mardi 22</td><td class="quoi"><b>Les intégrations.</b> API ouverte, webhooks, règles, WhatsApp et Slack, journal des actions.</td></tr>
+      <tr><td class="jour">Mercredi 23</td><td class="quoi"><b>Branchement des écrans, partie 1.</b> Organisation, ventes, achats et stocks utilisent les vraies données.</td></tr>
+      <tr><td class="jour">Jeudi 24</td><td class="quoi"><b>Branchement des écrans, partie 2.</b> RH, projets, production, magasin et atelier, envoi des saisies faites hors réseau.</td></tr>
+      <tr class="ferie"><td class="jour">Vendredi 25</td><td class="quoi">Noël, jour férié.</td></tr>
+
+      <tr class="semaine"><td colspan="2"><b>Semaine du 28 décembre</b><span>Tests globaux</span></td></tr>
+      <tr><td class="jour">Lundi 28</td><td class="quoi"><b>Chargement de vos données.</b> Import de vos agences, articles, clients, fournisseurs et salariés.</td></tr>
+      <tr><td class="jour">Mardi 29</td><td class="quoi"><b>Tests des parcours complets.</b> De l&apos;achat au paiement, de la commande à l&apos;encaissement, de la fabrication au stock.</td></tr>
+      <tr><td class="jour">Mercredi 30</td><td class="quoi"><b>Tests des droits, de la sécurité et des pays.</b> Chaque profil, chaque pays, chaque devise.</td></tr>
+      <tr><td class="jour">Jeudi 31</td><td class="quoi"><b>Corrections et validation.</b> Correction des anomalies trouvées et bilan des tests.</td></tr>
+      <tr class="ferie"><td class="jour">Vendredi 1<sup>er</sup></td><td class="quoi">Jour de l&apos;An, férié.</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

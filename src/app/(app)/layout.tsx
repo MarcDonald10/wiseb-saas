@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Building2, CheckCircle2, CircleUser, FileUp, FolderKanban, Info, LayoutDashboard, Lock, LogOut, Menu, Package, Plug, Receipt,
+  BookOpenText, Building2, CheckCircle2, CircleUser, FileUp, FolderKanban, Info, Landmark, LayoutDashboard, Lock, LogOut, Menu, Package, Plug, Receipt,
   Factory, Globe2, MonitorSmartphone, RotateCcw, ScanLine, ShieldCheck, ShoppingCart, Smartphone, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -22,6 +22,8 @@ const NAV: { id: ModuleId; libelle: string; icone: LucideIcon; groupe: string }[
   { id: "stocks", libelle: "Stocks", icone: Package, groupe: "Opérations" },
   { id: "production", libelle: "Production", icone: Factory, groupe: "Opérations" },
   { id: "projets", libelle: "Projets", icone: FolderKanban, groupe: "Opérations" },
+  { id: "comptabilite", libelle: "Comptabilité", icone: BookOpenText, groupe: "Finance" },
+  { id: "immobilisations", libelle: "Immobilisations", icone: Landmark, groupe: "Finance" },
   { id: "rh", libelle: "Ressources humaines", icone: Users, groupe: "Équipe" },
   { id: "agences", libelle: "Agences", icone: Building2, groupe: "Administration" },
   { id: "utilisateurs", libelle: "Utilisateurs et rôles", icone: ShieldCheck, groupe: "Administration" },
@@ -108,15 +110,17 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
 
   const pied = (
     <div className="p-3">
-      <div className="flex items-center gap-3 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-inset ring-white/10">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-400 text-sm font-semibold text-ink">
-          {user.nom.split(" ").map((m) => m[0]).join("")}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-white">{user.nom}</p>
-          <p className="truncate text-xs text-brand-200/80">{user.role}</p>
-        </div>
-        <button type="button" onClick={app.deconnecter} aria-label="Se déconnecter" title="Se déconnecter" className="rounded-full p-2 text-brand-200 hover:bg-white/10 hover:text-white">
+      <div className={cn("flex items-center gap-1 rounded-2xl bg-white/[0.06] p-1.5 ring-1 ring-inset ring-white/10", chemin === "/profil" && "bg-white/10 ring-accent-400/40")}>
+        <Link href="/profil" onClick={() => setMenu(false)} aria-current={chemin === "/profil" ? "page" : undefined} title="Mon profil et sécurité" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 hover:bg-white/5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-400 text-sm font-semibold text-ink">
+            {user.nom.split(" ").map((m) => m[0]).join("")}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-white">{user.nom}</span>
+            <span className="block truncate text-xs text-brand-200/80">{user.role}</span>
+          </span>
+        </Link>
+        <button type="button" onClick={() => app.deconnecter()} aria-label="Se déconnecter" title="Se déconnecter" className="rounded-full p-2 text-brand-200 hover:bg-white/10 hover:text-white">
           <LogOut className="h-4 w-4" aria-hidden />
         </button>
       </div>
@@ -198,7 +202,7 @@ export default function Coquille({ children }: { children: React.ReactNode }) {
               icone={Lock}
               titre="Accès refusé"
               texte={`Votre profil (${user.role}) n'a pas accès au module « ${actuel?.libelle} ».`}
-              action={<Link href="/tableau-de-bord" className="text-sm font-medium text-brand-700 underline-offset-4 hover:underline">Retour au tableau de bord</Link>}
+              action={<Link href={`/${liens[0]?.id ?? "profil"}`} className="text-sm font-medium text-brand-700 underline-offset-4 hover:underline">Retour à l'accueil</Link>}
             />
           </div>
         )}

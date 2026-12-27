@@ -13,7 +13,9 @@ export type ModuleId =
   | "import"
   | "groupe"
   | "production"
-  | "atelier";
+  | "atelier"
+  | "comptabilite"
+  | "immobilisations";
 
 /* ---------- Organisation, rôles, utilisateurs ---------- */
 
@@ -37,7 +39,9 @@ export type Entrepot = { id: string; agenceId: string; nom: string };
 export type Droit =
   | "conge.responsable" | "conge.rh" | "temps.valider" | "rh.taux"
   | "achat.agence" | "achat.filiale" | "achat.region" | "achat.groupe"
-  | "production.lancer";
+  | "production.lancer"
+  | "compta.saisir" | "compta.valider" | "compta.cloturer" | "compta.parametrer" | "compta.tiers" | "compta.tresorerie"
+  | "immo.gerer" | "immo.valider" | "immo.inventaire" | "immo.parametrer";
 
 /** Périmètre d'un utilisateur, résolu dynamiquement en liste d'agences. */
 export type NiveauPerimetre = "groupe" | "region" | "filiale" | "agence";
@@ -110,12 +114,31 @@ export type Devis = {
   lignes: Ligne[]; montant: number; notes: string;
   statut: "Brouillon" | "Envoyé" | "Accepté" | "Refusé";
 };
-export type MoyenPaiement = "Virement" | "Carte" | "Mobile Money" | "Espèces";
-export type Paiement = { id: string; date: string; montant: number; moyen: MoyenPaiement; reference: string };
+/** « Avoir » : facture soldée par un avoir, sans mouvement de trésorerie. */
+export type MoyenPaiement = "Virement" | "Carte" | "Mobile Money" | "Espèces" | "Chèque" | "Effet de commerce" | "Avoir";
+export type Paiement = { id: string; date: string; montant: number; moyen: MoyenPaiement; reference: string; /** écriture déjà passée par la comptabilité */ pieceId?: string };
 export type Facture = {
   id: string; numero: string; agenceId: string; clientId: string; devisId: string | null; date: string; echeance: string;
+  /** commande et bon de livraison facturés (facture issue d'une livraison) */
+  commandeId?: string | null; livraisonId?: string | null;
   lignes: Ligne[]; montant: number; paye: number; paiements: Paiement[];
   statut: "Payée" | "Partielle" | "En attente" | "En retard"; moyen: string;
+};
+
+/** Ligne de commande client : quantité commandée, livrée et facturée. */
+export type LigneCommande = Ligne & { livre: number; facture: number };
+export type StatutCommandeClient = "Confirmée" | "Livrée partiellement" | "Livrée" | "Facturée" | "Annulée";
+/** Commande client : née d'un devis accepté, elle réserve le stock jusqu'à la livraison. */
+export type CommandeClient = {
+  id: string; numero: string; agenceId: string; clientId: string; devisId: string | null; entrepotId: string;
+  date: string; livraisonPrevue: string; commercial: string; adresseLivraison: string; reference: string;
+  lignes: LigneCommande[]; montant: number; statut: StatutCommandeClient; note: string;
+};
+export type LigneLivraison = { ligneId: string; articleId: string | null; designation: string; quantite: number; lots: { numero: string; quantite: number }[] };
+/** Bon de livraison : il sort le stock ; la facture est faite à partir de lui. */
+export type Livraison = {
+  id: string; numero: string; commandeId: string; agenceId: string; clientId: string; entrepotId: string; date: string; par: string;
+  transporteur: string; receptionnaire: string; lignes: LigneLivraison[]; factureId: string | null;
 };
 
 /* ---------- Achats ---------- */
@@ -192,6 +215,24 @@ export type StatutTache = "À faire" | "En cours" | "En revue" | "Terminé";
 export type Tache = {
   id: string; projetId: string; titre: string; responsable: string; statut: StatutTache; debut: string; fin: string;
   dependances: string[]; jalon: boolean;
+};
+
+/* ---------- Sécurité des comptes ---------- */
+
+/** Données de connexion d'un utilisateur. En démonstration, l'empreinte du mot de passe est calculée dans le navigateur ; le serveur utilisera Argon2. */
+export type Compte = {
+  utilisateurId: string; empreinte: string; doubleFacteur: boolean; telephone: string;
+  echecs: number; bloqueJusqua: string | null; derniereConnexion: string | null; motDePasseModifie: string;
+};
+export type EvenementSecurite = {
+  id: string; utilisateurId: string; date: string; appareil: string;
+  type: "Connexion" | "Échec de connexion" | "Compte bloqué" | "Déconnexion" | "Session expirée" | "Mot de passe modifié" | "Mot de passe réinitialisé" | "Double vérification activée" | "Double vérification désactivée";
+};
+export type PolitiqueSecurite = {
+  /** déconnexion automatique après ce nombre de minutes sans activité */
+  inactivite: number; longueurMin: number; tentativesMax: number; /** minutes de blocage après trop d'échecs */ blocage: number;
+  /** rôles pour lesquels la double vérification est obligatoire */
+  doubleFacteurRoles: string[];
 };
 
 /* ---------- Intégrations ---------- */

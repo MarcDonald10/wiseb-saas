@@ -65,7 +65,7 @@ export default function EcranAtelier() {
           <Avatar nom={user.nom} ton="fonce" />
           <span className="hidden text-sm sm:inline">{user.nom}</span>
           {app.peut("production") && <Link href="/production" className="rounded-full px-3 py-1 text-xs text-brand-100 ring-1 ring-inset ring-white/20 hover:bg-white/10">Production</Link>}
-          <button type="button" onClick={app.deconnecter} aria-label="Se déconnecter" className="rounded-full p-2 text-brand-100 hover:bg-white/10"><LogOut className="h-4 w-4" aria-hidden /></button>
+          <button type="button" onClick={() => app.deconnecter()} aria-label="Se déconnecter" className="rounded-full p-2 text-brand-100 hover:bg-white/10"><LogOut className="h-4 w-4" aria-hidden /></button>
         </div>
       </header>
 

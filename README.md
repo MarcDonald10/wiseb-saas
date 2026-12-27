@@ -11,7 +11,8 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000 et choisir un compte.
+Puis ouvrir http://localhost:3000. Tous les comptes de démonstration ont le mot de passe `Wised2026!` ; la liste « Comptes de démonstration » de la page de connexion remplit le formulaire.
+Les comptes de direction (PDG, DG de sous-région, DG de filiale) demandent un code de double vérification : en démonstration, il s'affiche sous le champ.
 
 Le groupe de démonstration compte 2 sous-régions, 4 filiales (Cameroun et Gabon en XAF, Côte d'Ivoire et Sénégal en XOF) et 7 agences.
 
@@ -36,9 +37,11 @@ Le groupe de démonstration compte 2 sous-régions, 4 filiales (Cameroun et Gabo
 
 | Domaine | Écrans |
 |---|---|
+| Connexion et sécurité | Connexion par e-mail et mot de passe, double vérification, mot de passe oublié, blocage après plusieurs essais, fin de session après inactivité, page « Mon profil » (`/profil`), onglet « Sécurité des comptes » |
+| Travail sans réseau | Applications installables sur le téléphone : magasinier (`/magasin`, avec la livraison des commandes clients) et badgeage (`/badgeage`). Sans réseau, les saisies sont gardées puis envoyées au retour de la connexion. |
 | Groupe multi-pays | Sélecteur de périmètre (groupe, sous-région, pays, agence) et devise d'affichage ; Groupe et pays (`/groupe`) : organisation, filiales, devises et taux, rapport consolidé exportable |
 | RH (module 11) | Mon espace (`/moi`), RH : congés et circuit de validation, feuilles de temps, pointage, salariés, organigramme |
-| Ventes (module 2) | Liste, fiche client, éditeur de devis (TVA du pays), facture imprimable aux mentions de la filiale, page de paiement client (`/payer/[id]`) |
+| Ventes (module 2) | Clients et opportunités (création, modification), éditeur de devis (TVA du pays), commande client qui réserve le stock (`/ventes/commandes/[id]`), bon de livraison qui sort le stock (`/ventes/livraisons/[id]`), facture faite à partir de la livraison, page de paiement client (`/payer/[id]`) |
 | Achats (module 1) | Commandes avec validation sur 4 niveaux (agence, filiale, sous-région, PDG), réception, demandes d'achat et de prix, factures fournisseurs, portail fournisseur |
 | Stocks (module 3) | Articles, alertes, fiche article (lots FEFO/FIFO, séries, code-barres), transferts entre agences et entre pays, application magasinier |
 | Production | Ordres de fabrication (`/production`), fiches produits (composants et étapes), postes et paramètres, planning de charge, besoins, coûts réels, traçabilité des lots, écran atelier |
@@ -55,7 +58,8 @@ motifs de rebut et d'arrêt · méthode de calcul du coût de revient · moment 
 
 | Dossier | Contenu |
 |---|---|
-| `docs/` | Cahier des charges technique, plan de la semaine |
+| `docs/` | Cahier des charges technique, services attendus du serveur (`SERVICES_API.md`), plans de travail |
+| `tests/e2e.mjs` | Tests de bout en bout (Edge ou Chrome) : `npm run build`, `npx next start -p 3457`, puis `npm run test:e2e -- http://localhost:3457` |
 | `src/app/(app)` | Écrans de l'ERP, avec la navigation |
 | `src/app/magasin`, `atelier`, `fournisseur`, `payer` | Applications à part : magasinier, écran atelier, portail fournisseur, paiement client |
 | `src/components` | Design system (`ui.tsx`), tableaux, Kanban, feuille de temps, documents de vente, codes-barres |
@@ -65,6 +69,6 @@ motifs de rebut et d'arrêt · méthode de calcul du coût de revient · moment 
 
 ## Brancher le serveur métier
 
-Les écrans lisent par `useApp().data` et écrivent par `maj(action)`, avec les fonctions de `src/lib/actions.ts`.
+Les écrans lisent par `useApp().data` et écrivent par `maj(action)`, avec les fonctions de `src/lib/actions.ts`. La liste complète des services, écran par écran, est dans [`docs/SERVICES_API.md`](docs/SERVICES_API.md).
 Chacune correspond à un appel d'API à venir (`POST /v1/conges/{id}/decision`, `POST /v1/commandes/{id}/receptions`…).
 Les droits affichés ici ne sont qu'un confort d'interface : le serveur doit les vérifier.

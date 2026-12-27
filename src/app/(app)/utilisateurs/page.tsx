@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Lock, Pencil, Plus, Save } from "lucide-react";
-import { nombre } from "@/lib/format";
+import { TODAY, nombre } from "@/lib/format";
+import { MOT_DE_PASSE_DEMO, empreinte } from "@/lib/securite";
+import { OngletSecurite } from "@/components/securite-admin";
 import { nouvelId } from "@/lib/mock";
 import { useApp } from "@/lib/store";
 import { agencesDuPerimetre } from "@/lib/store";
@@ -10,7 +12,7 @@ import type { Droit, ModuleId, NiveauPerimetre, Role, SeuilsAchat, Utilisateur }
 import { Tableau, type Colonne } from "@/components/tableau";
 import { Avatar, Badge, Bouton, CLASSE_CHAMP, Carte, ChampLibre, EnTete, Interrupteur, Modale, Onglets, TitreCarte, cn } from "@/components/ui";
 
-type Onglet = "utilisateurs" | "roles" | "circuits";
+type Onglet = "utilisateurs" | "roles" | "circuits" | "securite";
 
 const MODULES: { id: ModuleId; libelle: string }[] = [
   { id: "tableau-de-bord", libelle: "Tableau de bord" },
@@ -28,6 +30,8 @@ const MODULES: { id: ModuleId; libelle: string }[] = [
   { id: "production", libelle: "Production" },
   { id: "atelier", libelle: "Écran atelier" },
   { id: "integrations", libelle: "Intégrations" },
+  { id: "comptabilite", libelle: "Comptabilité" },
+  { id: "immobilisations", libelle: "Immobilisations" },
 ];
 const DROITS: { id: Droit; libelle: string }[] = [
   { id: "conge.responsable", libelle: "Valider les congés (responsable)" },
@@ -39,6 +43,16 @@ const DROITS: { id: Droit; libelle: string }[] = [
   { id: "achat.groupe", libelle: "Valider les achats (PDG)" },
   { id: "production.lancer", libelle: "Lancer les ordres de fabrication" },
   { id: "rh.taux", libelle: "Voir les taux horaires et majorations" },
+  { id: "compta.saisir", libelle: "Saisir les écritures, lettrer, déclarer la TVA" },
+  { id: "compta.valider", libelle: "Valider les écritures et les lots de paiement" },
+  { id: "compta.cloturer", libelle: "Clôturer et rouvrir les périodes" },
+  { id: "compta.tiers", libelle: "Gérer les tiers, règlements et relances" },
+  { id: "compta.tresorerie", libelle: "Gérer les banques, caisses et rapprochements" },
+  { id: "compta.parametrer", libelle: "Paramétrer la comptabilité" },
+  { id: "immo.gerer", libelle: "Gérer les fiches d'immobilisations" },
+  { id: "immo.valider", libelle: "Approuver les sorties et révisions de biens" },
+  { id: "immo.inventaire", libelle: "Pointer l'inventaire des biens" },
+  { id: "immo.parametrer", libelle: "Paramétrer les immobilisations" },
 ];
 
 export default function Utilisateurs() {
@@ -120,8 +134,11 @@ export default function Utilisateurs() {
           { id: "utilisateurs", libelle: "Utilisateurs", compte: data.utilisateurs.length },
           { id: "roles", libelle: "Rôles et droits", compte: rolesEditables.length },
           { id: "circuits", libelle: "Circuits de validation" },
+          { id: "securite", libelle: "Sécurité des comptes" },
         ]}
       />
+
+      {onglet === "securite" && <OngletSecurite />}
 
       {onglet === "utilisateurs" && (
         <Tableau lignes={data.utilisateurs} colonnes={colonnes} cle={(u) => u.id} onLigne={setEdition} exportNom="utilisateurs"
@@ -250,8 +267,20 @@ export default function Utilisateurs() {
             onAnnuler={() => setEdition(null)}
             onValider={(u) => {
               const id = u.id || nouvelId("u");
-              maj((d) => ({ ...d, utilisateurs: u.id ? d.utilisateurs.map((x) => (x.id === u.id ? u : x)) : [...d.utilisateurs, { ...u, id }] }));
-              toast(u.id ? `Compte de ${u.nom} mis à jour.` : `Invitation envoyée à ${u.email}.`);
+              if (data.utilisateurs.some((x) => x.id !== u.id && x.email.toLowerCase() === u.email.trim().toLowerCase())) {
+                toast(`L'adresse ${u.email} est déjà utilisée par un autre compte.`, "info");
+                return;
+              }
+              maj((d) => ({
+                ...d,
+                utilisateurs: u.id ? d.utilisateurs.map((x) => (x.id === u.id ? u : x)) : [...d.utilisateurs, { ...u, id }],
+                // Un compte invité reçoit un lien pour choisir son mot de passe ; en démonstration, il reçoit le mot de passe commun.
+                comptes: d.comptes.some((c) => c.utilisateurId === id) ? d.comptes : [...d.comptes, {
+                  utilisateurId: id, empreinte: empreinte(MOT_DE_PASSE_DEMO, id), doubleFacteur: false,
+                  telephone: d.employes.find((e) => e.id === u.employeId)?.telephone ?? "", echecs: 0, bloqueJusqua: null, derniereConnexion: null, motDePasseModifie: TODAY,
+                }],
+              }));
+              toast(u.id ? `Compte de ${u.nom} mis à jour.` : `Invitation envoyée à ${u.email}. Démonstration : mot de passe ${MOT_DE_PASSE_DEMO}.`);
               setEdition(null);
             }}
           />

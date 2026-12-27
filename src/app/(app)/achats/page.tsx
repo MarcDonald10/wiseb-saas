@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, Plus, Star } from "lucide-react";
+import { AlertTriangle, Check, Pencil, Plus, Star } from "lucide-react";
+import { FicheFournisseur } from "@/components/fiches";
 import { peutValiderCommande } from "@/lib/actions";
 import { TODAY, addDays, date, nombre } from "@/lib/format";
 import { nouvelId, numeroSuivant } from "@/lib/mock";
@@ -25,6 +26,7 @@ export default function Achats() {
   const [statutCde, setStatutCde] = useState("");
   const [rfq, setRfq] = useState<DemandePrix | null>(null);
   const [ff, setFf] = useState<FactureFournisseur | null>(null);
+  const [fournisseurEdite, setFournisseurEdite] = useState<Fournisseur | "nouveau" | null>(null);
   const champAgence = useChampAgence();
 
   const article = (id: string) => data.articles.find((a) => a.id === id);
@@ -126,6 +128,7 @@ export default function Achats() {
       id: "portail", titre: "Portail", secondaire: true, valeur: (f) => (data.utilisateurs.some((u) => u.fournisseurId === f.id) ? 1 : 0),
       cellule: (f) => (data.utilisateurs.some((u) => u.fournisseurId === f.id && u.actif) ? <Badge ton="vert">Activé</Badge> : <span className="text-xs text-slate-400">Non invité</span>),
     },
+    { id: "actions", titre: "", droite: true, cellule: (f) => <Bouton variante="discret" taille="sm" icone={Pencil} aria-label={`Modifier ${f.nom}`} onClick={(e) => { e.stopPropagation(); setFournisseurEdite(f); }} /> },
   ];
 
   return (
@@ -135,6 +138,7 @@ export default function Achats() {
         description="Demandes, consultations de prix, commandes, réceptions et factures fournisseurs."
         action={
           <>
+            {onglet === "fournisseurs" && <Bouton variante="secondaire" icone={Plus} onClick={() => setFournisseurEdite("nouveau")}>Fournisseur</Bouton>}
             <Bouton variante="secondaire" icone={Plus} onClick={() => setFormDP(true)}>Demande de prix</Bouton>
             <Bouton variante="secondaire" icone={Plus} onClick={() => setFormDA(true)}>Demande d&apos;achat</Bouton>
             <Bouton icone={Plus} onClick={() => router.push("/achats/commandes/nouvelle")}>Nouvelle commande</Bouton>
@@ -195,7 +199,7 @@ export default function Achats() {
       )}
       {onglet === "fournisseurs" && (
         <Tableau
-          lignes={data.fournisseurs} colonnes={colFournisseurs} cle={(f) => f.id} exportNom="fournisseurs"
+          lignes={data.fournisseurs} colonnes={colFournisseurs} cle={(f) => f.id} exportNom="fournisseurs" onLigne={setFournisseurEdite}
           texte={(f) => `${f.nom} ${f.categorie} ${f.ville} ${f.contact}`} rechercher="Rechercher un fournisseur…"
         />
       )}
@@ -323,6 +327,7 @@ export default function Achats() {
           />
         )}
       </Modale>
+      <FicheFournisseur fournisseur={fournisseurEdite} onFermer={() => setFournisseurEdite(null)} />
     </>
   );
 }

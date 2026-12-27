@@ -12,6 +12,7 @@ import type { Article, Mouvement, Transfert } from "@/lib/types";
 import { useChampAgence, useColonneAgence } from "@/components/agence";
 import { Filtre, Tableau, type Colonne } from "@/components/tableau";
 import { Badge, Bouton, Carte, EnTete, FormulaireModale, Indicateur, Onglets, TitreCarte, cn } from "@/components/ui";
+import { FicheArticle } from "@/components/fiches";
 
 type Onglet = "articles" | "alertes" | "transferts" | "mouvements";
 type Ligne = Article & { physique: number; reserve: number; seuil: number; etat: string; valeur: number };
@@ -20,6 +21,7 @@ export default function Stocks() {
   const app = useApp();
   const { data, maj, toast, dansPerimetre, versVue } = app;
   const router = useRouter();
+  const [nouvelArticle, setNouvelArticle] = useState<"nouveau" | null>(null);
   const [onglet, setOnglet] = useState<Onglet>("articles");
   const [form, setForm] = useState(false);
   const [etat, setEtat] = useState("");
@@ -102,6 +104,7 @@ export default function Stocks() {
         action={
           <>
             {app.peut("magasin") && <Link href="/magasin" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-300 bg-paper px-5 text-sm font-medium text-slate-800 hover:bg-slate-50"><Smartphone className="h-4 w-4" aria-hidden />Application magasinier</Link>}
+            <Bouton variante="secondaire" icone={Plus} onClick={() => setNouvelArticle("nouveau")}>Article</Bouton>
             <Bouton icone={Plus} onClick={() => setForm(true)}>Demander un transfert</Bouton>
           </>
         }
@@ -223,6 +226,7 @@ export default function Stocks() {
           toast(`Transfert ${numero} demandé.`);
         }}
       />
+      <FicheArticle article={nouvelArticle} onFermer={() => setNouvelArticle(null)} onEnregistre={(id) => router.push(`/stocks/articles/${id}`)} />
     </>
   );
 }

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AlertTriangle, Banknote, FileText, Mail, MapPin, Phone, Plus, Receipt, Target, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, Banknote, FileText, Mail, MapPin, Pencil, Phone, Plus, Receipt, Target, TrendingUp, Wallet } from "lucide-react";
+import { FicheClient as ModaleClient } from "@/components/fiches";
 import { TODAY, addDays, date, diffDays, nombre } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import type { Devis, Facture } from "@/lib/types";
@@ -18,6 +19,7 @@ export default function FicheClient() {
   const app = useApp();
   const { data } = app;
   const [onglet, setOnglet] = useState<Onglet>("historique");
+  const [edition, setEdition] = useState(false);
   const c = data.clients.find((x) => x.id === id);
 
   if (!c || !app.agencesVisibles.some((a) => a.id === c.agenceId)) {
@@ -80,8 +82,12 @@ export default function FicheClient() {
             </p>
           </div>
         </div>
-        <Bouton icone={Plus} onClick={() => router.push(`/ventes/devis/nouveau?client=${c.id}`)}>Nouveau devis</Bouton>
+        <div className="flex flex-wrap gap-2">
+          <Bouton variante="secondaire" icone={Pencil} onClick={() => setEdition(true)}>Modifier</Bouton>
+          <Bouton icone={Plus} onClick={() => router.push(`/ventes/devis/nouveau?client=${c.id}`)}>Nouveau devis</Bouton>
+        </div>
       </div>
+      <ModaleClient client={edition ? c : null} onFermer={() => setEdition(false)} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Indicateur libelle="Facturé sur 12 mois" valeur={app.argentCourt(ca12, c.agenceId).split(" ")[0]} unite={app.argentCourt(ca12, c.agenceId).split(" ").slice(1).join(" ")} detail={`${factures.length} factures au total`} icone={TrendingUp} />

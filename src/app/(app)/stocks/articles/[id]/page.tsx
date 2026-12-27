@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AlertTriangle, Printer } from "lucide-react";
+import { AlertTriangle, Pencil, Printer } from "lucide-react";
+import { FicheArticle as ModaleArticle } from "@/components/fiches";
 import { etatLot, etatStock, lotsOrdonnes } from "@/lib/calculs";
 import { TODAY, date, diffDays, fcfa, nombre } from "@/lib/format";
 import { useApp } from "@/lib/store";
@@ -14,6 +16,7 @@ export default function FicheArticle() {
   const app = useApp();
   const { data, dansPerimetre } = app;
   const a = data.articles.find((x) => x.id === id);
+  const [edition, setEdition] = useState(false);
 
   if (!a) {
     return (
@@ -51,8 +54,12 @@ export default function FicheArticle() {
         </div>
         <div className="flex items-center gap-4 rounded-2xl bg-paper p-4 shadow-card ring-1 ring-slate-200/80">
           <div className="w-44"><CodeBarres code={a.ean} /></div>
-          <Bouton variante="secondaire" taille="sm" icone={Printer} onClick={() => window.print()}>Étiquette</Bouton>
+          <div className="flex flex-col gap-2">
+            <Bouton variante="secondaire" taille="sm" icone={Pencil} onClick={() => setEdition(true)}>Modifier</Bouton>
+            <Bouton variante="secondaire" taille="sm" icone={Printer} onClick={() => window.print()}>Étiquette</Bouton>
+          </div>
         </div>
+        <ModaleArticle article={edition ? a : null} onFermer={() => setEdition(false)} />
       </div>
 
       {/* Étiquette imprimable */}

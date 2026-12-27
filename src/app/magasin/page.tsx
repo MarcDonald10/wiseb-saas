@@ -7,15 +7,17 @@ import {
   AlertTriangle, ArrowLeftRight, Check, ChevronLeft, ChevronRight, ClipboardList, Home, LogOut, Minus, PackageCheck, PackageOpen, Plus,
   ScanLine, Truck, type LucideIcon,
 } from "lucide-react";
-import { expedierTransfert, receptionner, recevoirTransfert, validerComptage } from "@/lib/actions";
+import { disponibilitesCommande, expedierTransfert, livrerCommande, receptionner, recevoirTransfert, validerComptage } from "@/lib/actions";
+import { memoriser } from "@/lib/hors-ligne";
+import { BandeauReseau, EnregistrementSW, FileAttente, Installation, SimulationCoupure } from "@/components/hors-ligne";
 import { etatLot, lotsOrdonnes } from "@/lib/calculs";
 import { TODAY, addDays, date, dateCourte, diffDays } from "@/lib/format";
 import { useApp } from "@/lib/store";
-import type { Article, CommandeFournisseur, Transfert } from "@/lib/types";
+import type { Article, CommandeClient, CommandeFournisseur, Transfert } from "@/lib/types";
 import { Scanner } from "@/components/code-barres";
 import { Avatar, Badge, Bouton, EtatVide, Logo, cn } from "@/components/ui";
 
-type Vue = "accueil" | "scanner" | "reception" | "transfert" | "inventaire";
+type Vue = "accueil" | "scanner" | "reception" | "transfert" | "inventaire" | "livraison";
 
 export default function AppMagasinier() {
   const app = useApp();
@@ -27,7 +29,7 @@ export default function AppMagasinier() {
   const entrepot = entrepots.find((e) => e.id === entrepotId) ?? entrepots[0];
 
   useEffect(() => {
-    if (pret && !user) router.replace("/login");
+    if (pret && !user) router.replace("/login?retour=/magasin");
   }, [pret, user, router]);
 
   if (!pret || !user) return <div className="min-h-dvh bg-ink" />;
@@ -51,6 +53,7 @@ export default function AppMagasinier() {
 
   return (
     <div className="min-h-dvh bg-slate-200/60 lg:py-6">
+      <EnregistrementSW />
       <div className="relative mx-auto flex min-h-dvh max-w-md flex-col bg-ivory shadow-2xl lg:min-h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[2.5rem] lg:ring-8 lg:ring-ink">
         <header className="motif sticky top-0 z-20 px-4 pb-4 pt-4 text-white lg:pt-6">
           <div className="flex items-center gap-2.5">
@@ -65,16 +68,18 @@ export default function AppMagasinier() {
               </label>
             </div>
             <Link href="/tableau-de-bord" className="rounded-full px-2.5 py-1 text-xs text-brand-100 ring-1 ring-inset ring-white/20 hover:bg-white/10">ERP</Link>
-            <button type="button" onClick={app.deconnecter} aria-label="Se déconnecter" className="rounded-full p-2 text-brand-100 hover:bg-white/10"><LogOut className="h-4 w-4" aria-hidden /></button>
+            <button type="button" onClick={() => app.deconnecter()} aria-label="Se déconnecter" className="rounded-full p-2 text-brand-100 hover:bg-white/10"><LogOut className="h-4 w-4" aria-hidden /></button>
           </div>
         </header>
 
+        <BandeauReseau />
         <main className="flex-1 px-4 pb-28 pt-4">
           {vue === "accueil" && <Accueil key={entrepot.id} entrepotId={entrepot.id} aller={setVue} />}
           {vue === "scanner" && <VueScanner key={entrepot.id} entrepotId={entrepot.id} />}
           {vue === "reception" && <VueReception key={entrepot.id} entrepotId={entrepot.id} />}
           {vue === "transfert" && <VueTransfert key={entrepot.id} entrepotId={entrepot.id} />}
           {vue === "inventaire" && <VueInventaire key={entrepot.id} entrepotId={entrepot.id} />}
+          {vue === "livraison" && <VueLivraison key={entrepot.id} entrepotId={entrepot.id} retour={() => setVue("accueil")} />}
         </main>
 
         <nav aria-label="Application magasinier" className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-slate-200 bg-paper/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur lg:absolute">
@@ -136,7 +141,12 @@ function useMagasin(entrepotId: string) {
     }),
     [data.stocks, data.articles, entrepotId],
   );
-  return { ...app, entrepot, trouverArticle, stock, exemples };
+  /** Enregistre une saisie : appliquée tout de suite, et mise en file d'envoi si le téléphone est hors ligne. */
+  const maj = (f: Parameters<typeof app.maj>[0], libelle = "Saisie au magasin") => {
+    app.maj(f);
+    memoriser(`${libelle} · ${entrepot.nom}`, "magasin");
+  };
+  return { ...app, maj, entrepot, trouverArticle, stock, exemples };
 }
 
 const vibrer = () => {
@@ -173,6 +183,7 @@ function Accueil({ entrepotId, aller }: { entrepotId: string; aller: (v: Vue) =>
   const attendues = data.commandesFournisseurs.filter((c) => c.agenceId === entrepot.agenceId && ["Envoyée", "Confirmée", "Reçue partiellement"].includes(c.statut));
   const aRecevoir = data.transferts.filter((t) => t.versAgenceId === entrepot.agenceId && (t.statut === "Expédié" || t.statut === "En transit"));
   const aExpedier = data.transferts.filter((t) => t.deAgenceId === entrepot.agenceId && t.statut === "Demandé");
+  const aLivrer = data.commandesClients.filter((c) => c.entrepotId === entrepotId && (c.statut === "Confirmée" || c.statut === "Livrée partiellement"));
   const lignes = data.stocks.filter((s) => s.entrepotId === entrepotId);
   const sousSeuil = lignes.filter((s) => s.physique < s.seuil);
   const aCompter = lignes.filter((s) => diffDays(s.dernierComptage, TODAY) > 30);
@@ -182,6 +193,7 @@ function Accueil({ entrepotId, aller }: { entrepotId: string; aller: (v: Vue) =>
   const taches: { n: number; libelle: string; vue: Vue; icone: LucideIcon; urgent?: boolean }[] = [
     { n: attendues.length, libelle: "livraisons fournisseurs attendues", vue: "reception", icone: Truck },
     { n: aRecevoir.length, libelle: "transferts entrants à réceptionner", vue: "reception", icone: PackageCheck },
+    { n: aLivrer.length, libelle: "commandes clients à livrer", vue: "livraison", icone: PackageOpen, urgent: true },
     { n: aExpedier.length, libelle: "transferts à préparer et expédier", vue: "transfert", icone: ArrowLeftRight, urgent: true },
     { n: aCompter.length, libelle: "emplacements non comptés depuis 30 jours", vue: "inventaire", icone: ClipboardList },
   ];
@@ -239,6 +251,11 @@ function Accueil({ entrepotId, aller }: { entrepotId: string; aller: (v: Vue) =>
         </>
       )}
 
+      <div className="mt-6 space-y-3">
+        <FileAttente />
+        <Installation nom="l'application magasinier" />
+      </div>
+
       <h2 className="mb-2 mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Derniers mouvements</h2>
       <ul className="divide-y divide-slate-200/70 rounded-2xl bg-paper ring-1 ring-slate-200/80">
         {activite.map((m) => {
@@ -253,6 +270,7 @@ function Accueil({ entrepotId, aller }: { entrepotId: string; aller: (v: Vue) =>
           );
         })}
       </ul>
+      <div className="mt-6"><SimulationCoupure /></div>
     </>
   );
 }
@@ -370,7 +388,7 @@ function VueReception({ entrepotId }: { entrepotId: string }) {
                   <p className="truncate font-medium text-slate-900">{t.quantite} × {a.nom}</p>
                   <p className="text-xs text-slate-500">De {data.agences.find((x) => x.id === t.deAgenceId)?.ville} · <span className="font-mono">{t.numero}</span></p>
                 </div>
-                <Bouton taille="sm" icone={Check} onClick={() => { maj((d) => recevoirTransfert(d, t.id, entrepotId, user!.nom)); vibrer(); toast(`${t.quantite} ${a.unite}(s) entrés en stock.`); }}>Reçu</Bouton>
+                <Bouton taille="sm" icone={Check} onClick={() => { maj((d) => recevoirTransfert(d, t.id, entrepotId, user!.nom), `Réception du transfert ${t.numero}`); vibrer(); toast(`${t.quantite} ${a.unite}(s) entrés en stock.`); }}>Reçu</Bouton>
               </li>
             );
           })}
@@ -447,7 +465,7 @@ function ReceptionCommande({ entrepotId, c, onFin }: { entrepotId: string; c: Co
         icone={PackageCheck}
         disabled={total === 0}
         onClick={() => {
-          maj((d) => receptionner(d, c.id, entrepotId, user!.nom, restantes.map((l) => ({ ligneId: l.id, quantite: qte[l.id] ?? 0, lot: lots[l.id].lot || null, peremption: lots[l.id].peremption || null }))));
+          maj((d) => receptionner(d, c.id, entrepotId, user!.nom, restantes.map((l) => ({ ligneId: l.id, quantite: qte[l.id] ?? 0, lot: lots[l.id].lot || null, peremption: lots[l.id].peremption || null }))), `Réception de ${c.numero} (${total} unités)`);
           vibrer();
           toast(restantes.every((l) => (qte[l.id] ?? 0) >= l.quantite - l.recu) ? "Commande entièrement reçue." : `Réception partielle : ${total} unités entrées.`);
           onFin();
@@ -489,7 +507,7 @@ function VueTransfert({ entrepotId }: { entrepotId: string }) {
                   <Bouton taille="sm" disabled={dispo < t.quantite} onClick={() => {
                     maj((d) => ({
                       ...expedierTransfert({ ...d, transferts: d.transferts.filter((x) => x.id !== t.id) }, entrepotId, t.versAgenceId, t.articleId, t.quantite, user!.nom),
-                    }));
+                    }), `Expédition de ${t.numero}`);
                     vibrer();
                     toast(`Transfert expédié vers ${data.agences.find((x) => x.id === t.versAgenceId)?.ville}.`);
                   }}>Expédier</Bouton>
@@ -544,7 +562,7 @@ function VueTransfert({ entrepotId }: { entrepotId: string }) {
         icone={Truck}
         disabled={lignes.length === 0}
         onClick={() => {
-          maj((d) => lignes.reduce((acc, [aid, n]) => expedierTransfert(acc, entrepotId, vers, aid, n, user!.nom), d));
+          maj((d) => lignes.reduce((acc, [aid, n]) => expedierTransfert(acc, entrepotId, vers, aid, n, user!.nom), d), `Transfert vers ${data.agences.find((a) => a.id === vers)?.ville}`);
           vibrer();
           toast(`${lignes.length} transfert${lignes.length > 1 ? "s" : ""} expédié${lignes.length > 1 ? "s" : ""} vers ${data.agences.find((a) => a.id === vers)?.ville}.`);
           setPanier({});
@@ -597,7 +615,7 @@ function VueInventaire({ entrepotId }: { entrepotId: string }) {
           </ul>
         )}
         <Bouton className="mt-5 h-12 w-full text-base" icone={Check} onClick={() => {
-          maj((d) => validerComptage(d, entrepotId, user!.nom, lignes.filter((l) => compte[l.articleId] !== null)));
+          maj((d) => validerComptage(d, entrepotId, user!.nom, lignes.filter((l) => compte[l.articleId] !== null)), `Inventaire (${lignes.length} articles)`);
           vibrer();
           toast(ecarts.length ? `Inventaire validé : ${ecarts.length} ajustement${ecarts.length > 1 ? "s" : ""} de stock.` : "Inventaire validé sans écart.");
           setRevue(false);
@@ -662,3 +680,100 @@ function VueInventaire({ entrepotId }: { entrepotId: string }) {
   );
 }
 
+
+/* ---------- Livraison des commandes clients ---------- */
+
+function VueLivraison({ entrepotId, retour }: { entrepotId: string; retour: () => void }) {
+  const { data, entrepot } = useMagasin(entrepotId);
+  const [choix, setChoix] = useState<CommandeClient | null>(null);
+  const commandes = data.commandesClients
+    .filter((c) => c.entrepotId === entrepotId && (c.statut === "Confirmée" || c.statut === "Livrée partiellement"))
+    .sort((a, b) => a.livraisonPrevue.localeCompare(b.livraisonPrevue));
+  if (choix) return <PreparerLivraison key={choix.id} entrepotId={entrepotId} commande={data.commandesClients.find((c) => c.id === choix.id) ?? choix} onFin={() => setChoix(null)} />;
+  return (
+    <>
+      <button type="button" onClick={retour} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-slate-600"><ChevronLeft className="h-4 w-4" aria-hidden />Accueil</button>
+      <Titre sous={`Depuis ${entrepot.nom}, par date de livraison`}>Livrer les clients</Titre>
+      {commandes.length === 0 ? (
+        <div className="rounded-3xl bg-paper shadow-card"><EtatVide titre="Aucune commande à livrer" texte="Les commandes confirmées dans l'ERP apparaissent ici." /></div>
+      ) : (
+        <ul className="space-y-2">
+          {commandes.map((c) => {
+            const client = data.clients.find((x) => x.id === c.clientId);
+            const dispo = disponibilitesCommande(data, c);
+            const pret = dispo.every((x) => x.reste === 0 || x.manque === 0);
+            const retard = c.livraisonPrevue < TODAY;
+            return (
+              <li key={c.id}>
+                <button type="button" onClick={() => setChoix(c)} className="flex w-full items-center gap-3 rounded-2xl bg-paper p-4 text-left ring-1 ring-slate-200/80 active:bg-slate-50">
+                  <Truck className={cn("h-5 w-5 shrink-0", retard ? "text-rose-600" : "text-brand-700")} aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-slate-900">{client?.nom}</span>
+                    <span className="block text-xs text-slate-500">{c.numero} · {retard ? "en retard, prévue le" : "prévue le"} {date(c.livraisonPrevue)}</span>
+                  </span>
+                  <Badge ton={pret ? "vert" : "ambre"}>{pret ? "Prêt" : "Incomplet"}</Badge>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function PreparerLivraison({ entrepotId, commande: c, onFin }: { entrepotId: string; commande: CommandeClient; onFin: () => void }) {
+  const { data, maj, toast, user } = useMagasin(entrepotId);
+  const client = data.clients.find((x) => x.id === c.clientId);
+  const dispo = disponibilitesCommande(data, c);
+  const lignes = c.lignes.filter((l) => l.quantite > l.livre);
+  const [qte, setQte] = useState<Record<string, number>>(() => Object.fromEntries(lignes.map((l) => {
+    const d = dispo.find((x) => x.ligneId === l.id)!;
+    return [l.id, Math.min(d.reste, d.disponible)];
+  })));
+  const [receptionnaire, setReceptionnaire] = useState(client?.contact ?? "");
+  const total = Object.values(qte).reduce((s, n) => s + n, 0);
+  return (
+    <>
+      <button type="button" onClick={onFin} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-slate-600"><ChevronLeft className="h-4 w-4" aria-hidden />Commandes à livrer</button>
+      <Titre sous={`${c.numero} · ${c.adresseLivraison}`}>{client?.nom}</Titre>
+      {c.note && <p className="mb-4 rounded-2xl bg-accent-50 px-4 py-3 text-sm text-accent-900 ring-1 ring-inset ring-accent-100">Consigne : {c.note}</p>}
+      <ul className="space-y-2">
+        {lignes.map((l) => {
+          const d = dispo.find((x) => x.ligneId === l.id)!;
+          const max = Math.min(d.reste, d.disponible);
+          const s = l.articleId ? data.stocks.find((x) => x.articleId === l.articleId && x.entrepotId === entrepotId) : null;
+          return (
+            <li key={l.id} className="rounded-2xl bg-paper p-4 ring-1 ring-slate-200/80">
+              <p className="font-medium text-slate-900">{l.designation}</p>
+              <p className="text-xs text-slate-500">
+                Reste {d.reste}{s ? ` · emplacement ${s.emplacement}` : " · prestation"}
+                {d.manque > 0 && <span className="font-medium text-rose-700"> · manque {d.manque}</span>}
+              </p>
+              <div className="mt-3 flex justify-end"><Pas valeur={qte[l.id] ?? 0} onChange={(v) => setQte({ ...qte, [l.id]: Math.min(max, v) })} max={max} /></div>
+            </li>
+          );
+        })}
+      </ul>
+      <label className="mt-4 block">
+        <span className="text-sm font-medium text-slate-800">Réceptionnaire chez le client</span>
+        <input value={receptionnaire} onChange={(e) => setReceptionnaire(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-paper px-3.5 text-sm focus:border-brand-500 focus:outline-none" />
+      </label>
+      <Bouton
+        className="mt-5 h-12 w-full text-base"
+        icone={Truck}
+        disabled={total === 0 || !receptionnaire.trim()}
+        onClick={() => {
+          const r = livrerCommande(data, c.id, Object.entries(qte).map(([ligneId, quantite]) => ({ ligneId, quantite })), { par: user!.nom, transporteur: "Véhicule de l'agence", receptionnaire: receptionnaire.trim() });
+          if (!r.livraison) { toast("Rien à livrer pour le moment."); return; }
+          maj(() => r.donnees, `Livraison ${r.livraison.numero} pour ${client?.nom}`);
+          vibrer();
+          toast(`Bon de livraison ${r.livraison.numero} créé : ${total} unités sorties.`);
+          onFin();
+        }}
+      >
+        Valider la livraison ({total})
+      </Bouton>
+    </>
+  );
+}

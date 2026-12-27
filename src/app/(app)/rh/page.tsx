@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Check, Pencil, Plus, X } from "lucide-react";
+import { FicheSalarie } from "@/components/fiches";
 import { deciderConge, demanderConge, etapesConge, peutDeciderConge, statutFeuille } from "@/lib/actions";
 import { calculHeures } from "@/lib/calculs";
 import { TODAY, addDays, date, dateCourte, decimal, fcfa, joursOuvres } from "@/lib/format";
@@ -21,6 +22,7 @@ export default function RessourcesHumaines() {
   const { data, maj, toast, user } = app;
   const [onglet, setOnglet] = useState<Onglet>("conges");
   const [form, setForm] = useState(false);
+  const [salarie, setSalarie] = useState<Employe | "nouveau" | null>(null);
   const [jour, setJour] = useState(TODAY);
   const [statutConge, setStatutConge] = useState("");
   const [departement, setDepartement] = useState("");
@@ -105,6 +107,7 @@ export default function RessourcesHumaines() {
     { id: "contrat", titre: "Contrat", cellule: (e) => e.contrat, valeur: (e) => e.contrat, secondaire: true },
     ...(voirTaux ? [{ id: "taux", titre: "Taux horaire", cellule: (e: Employe) => fcfa(e.tauxHoraire), valeur: (e: Employe) => e.tauxHoraire, droite: true, secondaire: true } satisfies Colonne<Employe>] : []),
     { id: "statut", titre: "Aujourd'hui", cellule: (e) => <Badge>{e.statut}</Badge>, valeur: (e) => e.statut },
+    { id: "actions", titre: "", droite: true, cellule: (e) => <Bouton variante="discret" taille="sm" icone={Pencil} aria-label={`Modifier ${e.nom}`} onClick={(ev) => { ev.stopPropagation(); setSalarie(e); }} /> },
   ];
 
   const tousPointages = app.filtrer(data.pointages).filter((p) => p.date === TODAY);
@@ -115,7 +118,12 @@ export default function RessourcesHumaines() {
       <EnTete
         titre="Ressources humaines"
         description="Présences, congés, temps de travail et organisation des équipes."
-        action={<Bouton icone={Plus} onClick={() => setForm(true)}>Saisir un congé</Bouton>}
+        action={
+          <>
+            <Bouton variante="secondaire" icone={Plus} onClick={() => setSalarie("nouveau")}>Salarié</Bouton>
+            <Bouton icone={Plus} onClick={() => setForm(true)}>Saisir un congé</Bouton>
+          </>
+        }
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -179,13 +187,15 @@ export default function RessourcesHumaines() {
 
       {onglet === "salaries" && (
         <Tableau
-          lignes={employes.filter((e) => !departement || e.departement === departement)} colonnes={colSalaries} cle={(e) => e.id} exportNom="salaries"
+          lignes={employes.filter((e) => !departement || e.departement === departement)} colonnes={colSalaries} cle={(e) => e.id} exportNom="salaries" onLigne={setSalarie}
           texte={(e) => `${e.nom} ${e.poste} ${e.departement} ${e.matricule}`} rechercher="Rechercher un salarié ou un poste…"
           filtres={<Filtre libelle="Département" valeur={departement} onChange={setDepartement} options={[...new Set(data.employes.map((e) => e.departement))].sort()} />}
         />
       )}
 
       {onglet === "organigramme" && <Organigramme />}
+
+      <FicheSalarie employe={salarie} onFermer={() => setSalarie(null)} />
 
       {/* Détail d'un congé */}
       <Modale titre="Demande de congé" ouverte={!!detailConge} onFermer={() => setDetailConge(null)} large>

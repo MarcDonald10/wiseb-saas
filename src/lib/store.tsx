@@ -2,7 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { convertir as convertirDevise, deviseDe, filialeDe } from "./calculs";
-import { montant, montantCourt } from "./format";
+import { journaliser } from "./actions";
+import { comptabiliser } from "./compta/automatismes";
+import { maintenant, montant, montantCourt } from "./format";
+import { appareil } from "./securite";
 import { donneesInitiales, type Donnees } from "./mock";
 import type { Agence, Droit, Employe, Filiale, ModuleId, Perimetre, Profil } from "./types";
 
@@ -36,10 +39,36 @@ function abonner(f: () => void) {
   };
 }
 
+/* ---------- Activité (fin de session pour inactivité) ---------- */
+
+const CLE_ACTIVITE = "wised.activite";
+export const CLE_MESSAGE = "wised.message";
+let activiteMemoire = 0;
+let derniereEcriture = 0;
+/** Dernière activité, partagée entre les onglets ouverts. */
+function derniereActivite() {
+  try {
+    return Number(window.localStorage.getItem(CLE_ACTIVITE)) || activiteMemoire;
+  } catch {
+    return activiteMemoire;
+  }
+}
+function marquerActivite(force: boolean) {
+  const t = Date.now();
+  activiteMemoire = t;
+  if (!force && t - derniereEcriture < 5000) return;
+  derniereEcriture = t;
+  try {
+    window.localStorage.setItem(CLE_ACTIVITE, String(t));
+  } catch {
+    /* stockage indisponible : l'activité reste en mémoire */
+  }
+}
+
 /* ---------- Données (démo : sauvegardées dans le navigateur) ---------- */
 
 const CLE_DONNEES = "wised.donnees";
-const VERSION = 4;
+const VERSION = 6;
 
 function lireDonnees(): Donnees {
   if (typeof window === "undefined") return donneesInitiales;
@@ -76,8 +105,13 @@ type App = {
   user: Profil | null;
   /** fiche salarié de l'utilisateur connecté */
   employe: Employe | null;
+  /** ouvre la session (après vérification du mot de passe et, si besoin, du code) */
   connecter: (utilisateurId: string) => void;
-  deconnecter: () => void;
+  /** ferme la session ; « expiree » affiche un message sur la page de connexion */
+  deconnecter: (raison?: "expiree") => void;
+  /** secondes avant la fin de session pour inactivité, quand il en reste moins d'une minute */
+  finSessionDans: number | null;
+  prolongerSession: () => void;
   /** sélection : "all", "r:<région>", "f:<filiale>" ou un identifiant d'agence */
   selection: string;
   /** agence sélectionnée seule, ou "all" si plusieurs agences sont affichées */
@@ -125,6 +159,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const brut = useSyncExternalStore(abonner, lire, () => null);
   const [data, setData] = useState<Donnees>(lireDonnees);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [finSessionDans, setFinSessionDans] = useState<number | null>(null);
   const compteur = useRef(0);
 
   useEffect(() => {
@@ -162,6 +197,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       role: fournisseur ? `Fournisseur · ${fournisseur}` : p.niveau === "groupe" ? role.nom : `${role.nom} · ${lieu}`,
     };
   }, [data, session.u]);
+
+  // Fin de session après une période d'inactivité (durée réglée dans la politique de sécurité).
+  const inactivite = data.politiqueSecurite.inactivite;
+  const fermer = useCallback((raison?: "expiree") => {
+    const uid = session.u;
+    if (uid) {
+      setData((d) => journaliser(d, uid, raison === "expiree" ? "Session expirée" : "Déconnexion", maintenant(), appareil()));
+      if (raison) {
+        try { window.sessionStorage.setItem(CLE_MESSAGE, raison); } catch { /* sans effet */ }
+      }
+    }
+    setFinSessionDans(null);
+    ecrire("");
+  }, [session.u]);
+  const prolongerSession = useCallback(() => {
+    marquerActivite(true);
+    setFinSessionDans(null);
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    marquerActivite(true);
+    const surActivite = () => marquerActivite(false);
+    const evenements = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    evenements.forEach((e) => window.addEventListener(e, surActivite, { passive: true }));
+    const minuterie = window.setInterval(() => {
+      const reste = Math.round((derniereActivite() + inactivite * 60000 - Date.now()) / 1000);
+      if (reste <= 0) fermer("expiree");
+      else setFinSessionDans(reste <= 60 ? reste : null);
+    }, 1000);
+    return () => {
+      evenements.forEach((e) => window.removeEventListener(e, surActivite));
+      window.clearInterval(minuterie);
+    };
+  }, [user, inactivite, fermer]);
 
   const toast = useCallback((message: string, ton: Toast["ton"] = "succes") => {
     const id = ++compteur.current;
@@ -216,8 +285,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pret: brut !== null,
       user,
       employe: (user?.employeId && data.employes.find((e) => e.id === user.employeId)) || null,
-      connecter: (id) => ecrire(JSON.stringify({ u: id, a: "all", dv: "" })),
-      deconnecter: () => ecrire(""),
+      connecter: (id) => {
+        marquerActivite(true);
+        ecrire(JSON.stringify({ u: id, a: "all", dv: "" }));
+      },
+      deconnecter: fermer,
+      finSessionDans,
+      prolongerSession,
       selection,
       agenceId: noeud?.niveau === "agence" ? noeud.cle : "all",
       choisirAgence: (cle) => ecrireSession({ a: cle }),
@@ -244,12 +318,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       totalCourt: (n) => montantCourt(n, deviseVue, multiDevise || deviseVue !== devisesAffichees[0]),
       versVue: (n, agenceId) => convertirDevise(data, n, deviseDe(data, agenceId), deviseVue),
       data,
-      maj: (f) => setData(f),
+      // Chaque opération métier passe ses écritures comptables dans la foulée.
+      maj: (f) => setData((d) => comptabiliser(d, f(d))),
       reinitialiser: () => setData(donneesInitiales),
       toast,
       toasts,
     };
-  }, [brut, user, session, data, toast, toasts]);
+  }, [brut, user, session, data, toast, toasts, fermer, finSessionDans, prolongerSession]);
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;
 }

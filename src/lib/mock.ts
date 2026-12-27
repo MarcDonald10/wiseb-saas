@@ -2,14 +2,16 @@
  * Données de démonstration de l'ERP WISED (MVP). Générées de façon déterministe :
  * même jeu à chaque réinitialisation, aucune donnée réelle.
  */
+import { creerFinance } from "./compta/seed";
 import { circuitAchat, coutStandard, totalAchat, totaux } from "./calculs";
 import { TODAY, addDays, diffDays, estOuvre, jourSemaine, joursOuvres, lundiDe } from "./format";
 import type {
   Agence, Article, CleApi, Client, CommandeFournisseur, Comptage, Conge, Connecteur, DemandeAchat, DemandePrix, Devis, Devise,
   Employe, Entrepot, Etape, Facture, FactureFournisseur, FeuilleTemps, FicheProduit, Filiale, Fournisseur, Groupe, Ligne, LigneAchat, Lot, Mouvement,
   Operation, Opportunite, OrdreFabrication, ParametresProduction, Pointage, Poste, Projet, Reception, Region, Regle, ReglesTemps, Role, SeuilsAchat,
-  Societe, Stock, Tache, Transfert, Utilisateur, Webhook,
+  Societe, Stock, Tache, Transfert, Utilisateur, Webhook, CommandeClient, LigneCommande, Livraison, Compte, EvenementSecurite, PolitiqueSecurite,
 } from "./types";
+import { MOT_DE_PASSE_DEMO, empreinte } from "./securite";
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -91,8 +93,8 @@ export const entrepots: Entrepot[] = [
   { id: "e8", agenceId: "dkr", nom: "Dépôt Hann" },
 ];
 
-const TOUS_MODULES: Role["modules"] = ["tableau-de-bord", "moi", "groupe", "ventes", "achats", "stocks", "magasin", "production", "atelier", "projets", "rh", "agences", "integrations", "utilisateurs", "import"];
-const MODULES_DIRECTION: Role["modules"] = ["tableau-de-bord", "moi", "groupe", "ventes", "achats", "stocks", "magasin", "production", "atelier", "projets", "rh", "agences"];
+const TOUS_MODULES: Role["modules"] = ["tableau-de-bord", "moi", "groupe", "ventes", "achats", "stocks", "magasin", "production", "atelier", "projets", "rh", "comptabilite", "immobilisations", "agences", "integrations", "utilisateurs", "import"];
+const MODULES_DIRECTION: Role["modules"] = ["tableau-de-bord", "moi", "groupe", "ventes", "achats", "stocks", "magasin", "production", "atelier", "projets", "rh", "comptabilite", "immobilisations", "agences"];
 
 export const roles: Role[] = [
   { id: "r-pdg", nom: "PDG", description: "Tout le groupe, tous les pays, tous les modules et le dernier niveau de validation.",
@@ -102,9 +104,9 @@ export const roles: Role[] = [
   { id: "r-dgf", nom: "DG de filiale", description: "Toutes les agences d'un pays : pilotage et validation des achats du pays.",
     modules: [...MODULES_DIRECTION, "utilisateurs"], droits: ["conge.responsable", "temps.valider", "rh.taux", "achat.agence", "achat.filiale", "production.lancer"] },
   { id: "r-admin", nom: "Administrateur", description: "Paramétrage, utilisateurs, intégrations et reprise des données.",
-    modules: ["tableau-de-bord", "moi", "groupe", "agences", "integrations", "utilisateurs", "import"], droits: [] },
+    modules: ["tableau-de-bord", "moi", "groupe", "agences", "integrations", "utilisateurs", "import", "comptabilite", "immobilisations"], droits: ["compta.parametrer", "immo.parametrer"] },
   { id: "r-da", nom: "Direction d'agence", description: "Pilotage complet de son agence et premier niveau de validation.",
-    modules: ["tableau-de-bord", "moi", "ventes", "achats", "stocks", "magasin", "production", "projets", "rh", "agences"],
+    modules: ["tableau-de-bord", "moi", "ventes", "achats", "stocks", "magasin", "production", "projets", "rh", "agences", "immobilisations"],
     droits: ["conge.responsable", "temps.valider", "achat.agence", "rh.taux", "production.lancer"] },
   { id: "r-prod", nom: "Responsable de production", description: "Fiches produits, ordres de fabrication, atelier et paramètres de production.",
     modules: ["tableau-de-bord", "moi", "production", "atelier", "stocks", "achats"], droits: ["production.lancer", "temps.valider"] },
@@ -119,6 +121,22 @@ export const roles: Role[] = [
     modules: ["tableau-de-bord", "moi", "projets", "stocks"], droits: ["temps.valider"] },
   { id: "r-rh", nom: "Ressources humaines", description: "Dossiers du personnel, second niveau de validation des congés.",
     modules: ["tableau-de-bord", "moi", "rh", "import"], droits: ["conge.rh", "temps.valider", "rh.taux"] },
+  { id: "r-daf", nom: "Directeur financier", description: "États, trésorerie, budgets et clôtures de toutes les sociétés, en lecture seule.",
+    modules: ["tableau-de-bord", "moi", "groupe", "ventes", "achats", "comptabilite", "immobilisations"], droits: [] },
+  { id: "r-chef", nom: "Chef comptable", description: "Valide les écritures et les lots de paiement, clôture et rouvre les périodes, approuve les cessions.",
+    modules: ["tableau-de-bord", "moi", "ventes", "achats", "comptabilite", "immobilisations"], droits: ["compta.saisir", "compta.valider", "compta.cloturer", "compta.tiers", "compta.tresorerie", "immo.valider"] },
+  { id: "r-compta", nom: "Comptable", description: "Saisie, lettrage, TVA et dotations aux amortissements.",
+    modules: ["moi", "comptabilite", "immobilisations"], droits: ["compta.saisir"] },
+  { id: "r-tiers", nom: "Comptable clients et fournisseurs", description: "Fiches tiers, règlements, lettrage et relances.",
+    modules: ["moi", "ventes", "achats", "comptabilite"], droits: ["compta.tiers"] },
+  { id: "r-treso", nom: "Trésorier", description: "Banques, caisses, lots de paiement et rapprochement bancaire.",
+    modules: ["moi", "comptabilite"], droits: ["compta.tresorerie"] },
+  { id: "r-cac", nom: "Commissaire aux comptes", description: "Consultation de toutes les écritures, des états et de la piste d'audit.",
+    modules: ["comptabilite", "immobilisations"], droits: [] },
+  { id: "r-immo", nom: "Gestionnaire d'immobilisations", description: "Fiches, mouvements et inventaire des immobilisations.",
+    modules: ["moi", "immobilisations"], droits: ["immo.gerer", "immo.inventaire"] },
+  { id: "r-inv", nom: "Contrôleur d'inventaire", description: "Pointage des biens sur le terrain, sans accès aux valeurs.",
+    modules: ["moi", "immobilisations"], droits: ["immo.inventaire"] },
   { id: "r-emp", nom: "Employé", description: "Espace personnel : badgeage, congés et feuilles de temps.", modules: ["moi"], droits: [] },
   { id: "r-four", nom: "Fournisseur", description: "Portail fournisseur : demandes de prix, commandes et factures.", modules: [], droits: [], externe: true },
 ];
@@ -229,6 +247,16 @@ export const utilisateurs: Utilisateur[] = [
   { id: "u13", nom: "Rodrigue Ngando", email: courriel("Rodrigue Ngando"), roleId: "r-op", perimetre: P("agence", "dla"), employeId: EMP_RODRIGUE, fournisseurId: null, actif: true },
   { id: "u6", nom: "Joël Talla", email: courriel("Joël Talla"), roleId: "r-emp", perimetre: P("agence", "dla"), employeId: EMP_JOEL, fournisseurId: null, actif: true },
   { id: "u7", nom: "Linda Ngo", email: "linda.ngo@solartech.exemple.com", roleId: "r-four", perimetre: P("agence"), employeId: null, fournisseurId: "f1", actif: true },
+  { id: "u14", nom: "Régine Mvogo", email: courriel("Régine Mvogo"), roleId: "r-daf", perimetre: P("groupe"), employeId: "emp-daf", fournisseurId: null, actif: true },
+  { id: "u15", nom: "Estelle Bikoï", email: courriel("Estelle Bikoi"), roleId: "r-chef", perimetre: P("filiale", "cm"), employeId: "emp-chef", fournisseurId: null, actif: true },
+  { id: "u16", nom: "Rosine Ateba", email: courriel("Rosine Ateba"), roleId: "r-compta", perimetre: P("filiale", "cm"), employeId: "emp-compta", fournisseurId: null, actif: true },
+  { id: "u17", nom: "Blaise Nkolo", email: courriel("Blaise Nkolo"), roleId: "r-tiers", perimetre: P("filiale", "cm"), employeId: "emp-tiers", fournisseurId: null, actif: true },
+  { id: "u18", nom: "Irène Mouelle", email: courriel("Irène Mouelle"), roleId: "r-treso", perimetre: P("filiale", "cm"), employeId: "emp-treso", fournisseurId: null, actif: true },
+  { id: "u19", nom: "Victor Samba", email: courriel("Victor Samba"), roleId: "r-immo", perimetre: P("filiale", "cm"), employeId: "emp-immo", fournisseurId: null, actif: true },
+  { id: "u20", nom: "Odile Nkana", email: courriel("Odile Nkana"), roleId: "r-inv", perimetre: P("filiale", "cm"), employeId: "emp-inv", fournisseurId: null, actif: true },
+  { id: "u21", nom: "Mariam Coulibaly", email: courriel("Mariam Coulibaly", "CI"), roleId: "r-chef", perimetre: P("region", "ro"), employeId: "emp-chefo", fournisseurId: null, actif: true },
+  { id: "u22", nom: "Jean-Paul Eyenga", email: "jp.eyenga@audit.exemple.com", roleId: "r-cac", perimetre: P("groupe"), employeId: null, fournisseurId: null, actif: true },
+  { id: "u23", nom: "Olivier Tabi", email: courriel("Olivier Tabi"), roleId: "r-admin", perimetre: P("groupe"), employeId: null, fournisseurId: null, actif: true },
 ];
 
 
@@ -537,6 +565,48 @@ for (const [agenceId, clientId, n] of [["dla", "cl-int-ga", 4], ["abj", "cl-int-
       statut: paye ? "Payée" : "En attente", moyen: "Virement",
     });
   }
+}
+
+/* ---------- Commandes clients et livraisons ---------- */
+
+/** Quelques devis envoyés deviennent des commandes : confirmées, livrées en partie ou livrées sans être encore facturées. */
+export const commandesClients: CommandeClient[] = [];
+export const livraisons: Livraison[] = [];
+{
+  const candidats = devis.filter((d) => d.statut === "Envoyé" && d.date < day(-8) && d.lignes.some((l) => l.articleId)).slice(0, 6);
+  const ETATS = ["Confirmée", "Confirmée", "Livrée partiellement", "Livrée", "Confirmée", "Livrée partiellement"] as const;
+  candidats.forEach((dv, i) => {
+    dv.statut = "Accepté";
+    const etat = ETATS[i];
+    const entrepotId = entrepots.find((e) => e.agenceId === dv.agenceId)!.id;
+    const client = clients.find((c) => c.id === dv.clientId)!;
+    const id = `cc${i + 1}`;
+    const dateC = addDays(dv.date, 3);
+    const lignes: LigneCommande[] = dv.lignes.map((l) => {
+      const livre = etat === "Livrée" ? l.quantite : etat === "Livrée partiellement" && l.articleId ? Math.floor(l.quantite / 2) : 0;
+      return { ...l, id: uid("lc"), livre, facture: 0 };
+    });
+    const cde: CommandeClient = {
+      id, numero: numero("CC", dv.agenceId), agenceId: dv.agenceId, clientId: dv.clientId, devisId: dv.id, entrepotId, date: dateC,
+      livraisonPrevue: day(int(2, 12)), commercial: dv.commercial, adresseLivraison: client.adresse, reference: `BC client ${int(1000, 9999)}`,
+      lignes, montant: dv.montant, statut: etat, note: "",
+    };
+    commandesClients.push(cde);
+    // Le reste à livrer est réservé dans l'entrepôt de la commande.
+    for (const l of lignes) {
+      if (!l.articleId) continue;
+      const st = stocks.find((x) => x.articleId === l.articleId && x.entrepotId === entrepotId);
+      if (st) { st.reserve += l.quantite - l.livre; st.physique = Math.max(st.physique, st.reserve); }
+    }
+    if (etat !== "Confirmée") {
+      const dateL = addDays(dateC, int(2, 5));
+      livraisons.push({
+        id: `bl${i + 1}`, numero: numero("BL", dv.agenceId), commandeId: id, agenceId: dv.agenceId, clientId: dv.clientId, entrepotId, date: dateL,
+        par: "Magasin", transporteur: "Véhicule de l'agence", receptionnaire: client.contact, factureId: null,
+        lignes: lignes.filter((l) => l.livre > 0).map((l) => ({ ligneId: l.id, articleId: l.articleId, designation: l.designation, quantite: l.livre, lots: [] })),
+      });
+    }
+  });
 }
 
 /* ---------- Achats ---------- */
@@ -933,14 +1003,43 @@ for (const o of ordresFabrication.filter((x) => x.statut === "Lancé")) {
 // Un transfert entre filiales : Douala envoie des kits à Libreville.
 transferts.unshift({ id: "tr-int", numero: numero("TRF", "dla"), deAgenceId: "dla", versAgenceId: "lbv", articleId: "kit-1k", quantite: 4, statut: "En transit", date: day(-3) });
 
-export const donneesInitiales = {
+/* ---------- Équipe comptable ---------- */
+
+// Ajoutée à la fin, sans tirage aléatoire : les autres données de démonstration ne changent pas.
+([["emp-daf", "dla", "Régine Mvogo", "Directrice financière", 7600], ["emp-chef", "dla", "Estelle Bikoï", "Chef comptable", 5400], ["emp-compta", "dla", "Rosine Ateba", "Comptable général", 3100],
+  ["emp-tiers", "dla", "Blaise Nkolo", "Comptable clients et fournisseurs", 2900], ["emp-treso", "dla", "Irène Mouelle", "Responsable de la trésorerie", 3400], ["emp-immo", "dla", "Victor Samba", "Gestionnaire d'immobilisations", 2800],
+  ["emp-inv", "dla", "Odile Nkana", "Contrôle d'inventaire", 2000], ["emp-chefo", "abj", "Mariam Coulibaly", "Chef comptable", 5200]] as const).forEach(([id, agenceId, nom, poste, tauxHoraire], i) => {
+  employes.push({
+    id, matricule: `HE-${String(3000 + i * 7).padStart(5, "0")}`, agenceId, nom, poste, departement: "Finance", contrat: "CDI", dateEntree: day(-400 - i * 130), tauxHoraire,
+    email: courriel(nom.replace("ï", "i"), paysDe(agenceId)), telephone: agenceId === "abj" ? "+225 07 44 18 20 31" : `+237 699 40 1${i} 2${i}`, congesAcquis: 24, statut: "Présent",
+  });
+});
+
+/* ---------- Sécurité des comptes ---------- */
+
+export const politiqueSecurite: PolitiqueSecurite = { inactivite: 30, longueurMin: 10, tentativesMax: 5, blocage: 15, doubleFacteurRoles: ["r-pdg", "r-dgr", "r-dgf"] };
+export const comptes: Compte[] = utilisateurs.map((u, i) => ({
+  utilisateurId: u.id, empreinte: empreinte(MOT_DE_PASSE_DEMO, u.id), doubleFacteur: false,
+  telephone: employes.find((e) => e.id === u.employeId)?.telephone ?? "+237 699 12 34 56",
+  echecs: 0, bloqueJusqua: null, derniereConnexion: `${day(-(i % 4) - 1)}T0${7 + (i % 3)}:${10 + i * 3}`, motDePasseModifie: day(-40 - i * 9),
+}));
+export const evenementsSecurite: EvenementSecurite[] = comptes.flatMap((c, i) => [
+  { id: uid("ev"), utilisateurId: c.utilisateurId, date: c.derniereConnexion!, appareil: i % 2 ? "Chrome sur Android" : "Edge sur Windows", type: "Connexion" as const },
+  { id: uid("ev"), utilisateurId: c.utilisateurId, date: `${day(-6)}T08:4${i % 10}`, appareil: "Edge sur Windows", type: "Connexion" as const },
+]);
+
+const base = {
   groupe, devises, regions, filiales,
   agences, entrepots, roles, utilisateurs, employes, conges, pointages, feuillesTemps, reglesTemps,
   clients, opportunites, devis, factures, fournisseurs, demandesAchat, demandesPrix, commandesFournisseurs, receptions,
   facturesFournisseurs, seuilsAchat, articles, stocks, lots, mouvements, transferts, comptages, projets, taches,
   connecteurs, webhooks, regles, clesApi,
   postes, fichesProduit, ordresFabrication, parametresProduction,
+  commandesClients, livraisons, comptes, evenementsSecurite, politiqueSecurite,
 };
+export type Base = typeof base;
+/** Données de démonstration, avec la comptabilité et les immobilisations déduites des autres modules. */
+export const donneesInitiales = { ...base, ...creerFinance(base) };
 export type Donnees = typeof donneesInitiales;
 
 /** Identifiant unique pour un enregistrement créé dans l'interface. */
